@@ -539,7 +539,13 @@
           "type": "timeline",
           "items": [
             {
-              "date": "Aug 2026 - Present",
+              "date": "Dec 2026 - Present",
+              "title": "Enterprise System Technologies",
+              "subtitle": "Software Engineer",
+              "text": ""
+            },
+            {
+              "date": "Aug 2026 - Dec 2026",
               "title": "SIFCO International",
               "subtitle": "Software Engineer",
               "text": ""
