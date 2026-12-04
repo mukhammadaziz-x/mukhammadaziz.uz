@@ -1827,6 +1827,21 @@
           "url": "/contact"
         }
       ]
+    },
+    {
+      "slug": "blog/new-blog",
+      "title": "New blog",
+      "icon": "📄",
+      "cover": "",
+      "description": "",
+      "draft": true,
+      "fullWidth": true,
+      "blocks": [
+        {
+          "type": "text",
+          "text": ""
+        }
+      ]
     }
   ]
 }
