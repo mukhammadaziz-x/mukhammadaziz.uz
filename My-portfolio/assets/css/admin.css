@@ -266,3 +266,54 @@ img.side-ico, img.head-ico { border-radius: 4px; object-fit: cover; }
   .a-grid2 { grid-template-columns: 1fr; }
   .a-head { flex-wrap: wrap; }
 }
+
+/* ---------- 📊 Analytics ---------- */
+.st-days {
+  padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text);
+  font: inherit; font-size: 13px;
+}
+.st-note { color: var(--text-muted); line-height: 1.6; }
+.st-note.err { color: var(--red); }
+.st-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+.st-card span { display: block; font-size: 12px; color: var(--text-muted); }
+.st-card b { display: block; margin-top: 2px; font-size: 26px; font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.st-chart { display: flex; align-items: flex-end; gap: 2px; height: 120px; }
+.st-chart i {
+  flex: 1; min-width: 2px; height: max(var(--h), 2px); border-radius: 3px 3px 0 0;
+  background: var(--accent); opacity: .85; transition: opacity .15s;
+}
+.st-chart i:hover { opacity: 1; }
+.st-axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.st-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+.st-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.st-table th { position: sticky; top: 0; padding: 8px 10px; text-align: left; font-size: 12px; font-weight: 500; color: var(--text-muted); background: var(--card); border-bottom: 1px solid var(--border); }
+.st-table td { padding: 8px 10px; vertical-align: top; border-bottom: 1px solid var(--border); }
+.st-table tr:last-child td { border-bottom: 0; }
+.st-table .nowrap { white-space: nowrap; }
+.st-table details summary { cursor: pointer; }
+.st-table code { padding: 1px 4px; }
+.st-msg { min-width: 220px; max-width: 360px; }
+.st-msg p { margin: 6px 0 0; white-space: pre-wrap; }
+.st-path { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; }
+.st-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 24px; }
+.st-top h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.st-row {
+  position: relative; display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; margin-bottom: 3px;
+  border-radius: 5px; font-size: 13px; z-index: 0;
+}
+.st-row::before { content: ''; position: absolute; inset: 0; width: var(--w); border-radius: 5px; background: var(--hover); z-index: -1; }
+.st-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-row b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.st-foot { margin-top: 18px; line-height: 1.6; }
+@media (max-width: 900px) {
+  .st-cards, .st-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 520px) {
+  .st-grid { grid-template-columns: 1fr; }
+}
+/* Analytics uses the whole width: the live preview has nothing to show there. */
+.a-layout.stats-view { grid-template-columns: 250px 1fr; }
+.a-layout.stats-view .a-preview { display: none !important; }
+@media (max-width: 1100px) {
+  .a-layout.stats-view { grid-template-columns: 210px 1fr; }
+}

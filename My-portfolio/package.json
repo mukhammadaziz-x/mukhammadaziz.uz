@@ -1,0 +1,9 @@
+{
+  "name": "mukhammadaziz-uz",
+  "private": true,
+  "description": "Portfolio site. Netlify installs these for the functions in netlify/functions; the build itself (scripts/build.js) needs no packages.",
+  "engines": { "node": ">=22.12" },
+  "dependencies": {
+    "@netlify/blobs": "11.1.10"
+  }
+}

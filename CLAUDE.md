@@ -25,3 +25,13 @@ Personal portfolio site. The site lives in `My-portfolio/`; Netlify builds it wi
 - A subpage of `/projects` created in Studio starts from a project template. Its card is added to the Projects gallery automatically.
 - Uploads go to `My-portfolio/assets/uploads/`. A PDF gets a PNG preview, and a large video is compressed in the browser before upload.
 - Run `node scripts/build.js` after a change to check that the site still builds. Its output in `dist/` is not committed.
+
+## Analytics (Studio → 📊 Analytics, added 2026-12-09)
+
+- `assets/js/site.js` sends each page view to `/api/track` (`netlify/functions/track.mjs`), with a random visitor id kept in the visitor's localStorage (`nz-vid`).
+  Opening Studio sets `nz-notrack` in that browser, so the owner's own visits are not counted.
+- The contact form also saves the message (`contact.mjs`) with that visitor id, so Studio can show the name and email next to the visitor's page views.
+- Everything is stored in Netlify Blobs, store `analytics` (`netlify/lib/analytics.mjs`). No IP addresses are stored, only country and city.
+  `/api/stats` (`stats.mjs`) returns the data only for a GitHub token that belongs to `mukhammadaziz-x`, which is the token Studio already holds.
+- Visitors are anonymous. Names and emails exist only for people who wrote through the contact form.
+- The functions need `@netlify/blobs` (`package.json`), so Netlify runs on Node 22.
