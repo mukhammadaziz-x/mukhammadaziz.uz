@@ -74,12 +74,6 @@
               "url": "mailto:muhammadazizxabibullayev@gmail.com"
             },
             {
-              "icon": "📞",
-              "label": "Phone",
-              "desc": "+998 88 082 94 44",
-              "url": "tel:+998880829444"
-            },
-            {
               "icon": "si:github",
               "label": "GitHub",
               "desc": "mukhammadaziz-x",
@@ -102,6 +96,12 @@
               "label": "LinkedIn",
               "desc": "muhammadaziz-x",
               "url": "https://www.linkedin.com/in/muhammadaziz-x/"
+            },
+            {
+              "icon": "🤖",
+              "label": "Hugging Face",
+              "desc": "mukhammadaziz-x",
+              "url": "https://huggingface.co/mukhammadaziz-x"
             },
             {
               "icon": "si:medium",
