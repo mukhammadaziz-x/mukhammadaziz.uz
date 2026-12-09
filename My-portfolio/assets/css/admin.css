@@ -38,7 +38,8 @@ body.admin { height: 100vh; overflow: hidden; display: flex; flex-direction: col
 .a-btn:disabled { opacity: .6; cursor: progress; }
 .gate-error { min-height: 1.4em; margin: 10px 0 0; color: var(--red); font-size: 13px; text-align: center; }
 .gate-error:empty { display: none; }
-.gate-foot { margin: 14px 0 0; text-align: center; line-height: 1.5; }
+.gate-card label.gate-remember { display: flex; align-items: center; gap: 8px; margin: 2px 0 14px; font-size: 13px; color: var(--text-muted); cursor: pointer; user-select: none; }
+.gate-card .gate-remember input { width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
 
 /* ---------- top bar ---------- */
 .a-top {
