@@ -28,10 +28,17 @@ Personal portfolio site. The site lives in `My-portfolio/`; Netlify builds it wi
 
 ## Analytics (Studio → 📊 Analytics, added 2026-12-09)
 
-- `assets/js/site.js` sends each page view to `/api/track` (`netlify/functions/track.mjs`), with a random visitor id kept in the visitor's localStorage (`nz-vid`).
+- `assets/js/site.js` sends each page view to `/api/p` (`netlify/functions/track.mjs`; the old `/api/track` path still works), with a random visitor id kept in the visitor's localStorage (`nz-vid`).
+  When the visitor leaves the page, it also sends how long the page was on screen (`{ kind: 'time', pid, ms }`). Studio matches the two by `pid`.
   Opening Studio sets `nz-notrack` in that browser, so the owner's own visits are not counted.
-- The contact form also saves the message (`contact.mjs`) with that visitor id, so Studio can show the name and email next to the visitor's page views.
+- No visit may be lost, whatever the browser (in-app browsers of Telegram, Instagram and others included). `site.js` sends with `fetch`; if that fails, it sends the same JSON as an image request, `GET /api/p?d=<json>`.
+  When the page is closing, it tries `sendBeacon` first. Suspected bots are stored with `bot: true`, not dropped; Studio hides them and shows only their count.
+  `parseUA` in `netlify/lib/analytics.mjs` names in-app browsers and the phone model. Chrome's client hints can send a better `model`. An unknown browser is shown as "Unknown browser", and the location and device still show.
+- The contact form also saves the message (`contact.mjs`) with that visitor id and the sender's device, so Studio can show the name and email next to the visitor's page views.
+  Everyone who wrote is listed among the visitors, even if none of their page views arrived.
 - Everything is stored in Netlify Blobs, store `analytics` (`netlify/lib/analytics.mjs`). No IP addresses are stored, only country and city.
   `/api/stats` (`stats.mjs`) returns the data only for a GitHub token that belongs to `mukhammadaziz-x`, which is the token Studio already holds.
+  It returns the whole history, so Studio can list every visit of a returning visitor. The period picker only filters it.
+  To keep reads fast, `stats.mjs` folds finished days into `d/YYYY-MM-DD` and finished months into `m/YYYY-MM`, de-duplicating records.
 - Visitors are anonymous. Names and emails exist only for people who wrote through the contact form.
 - The functions need `@netlify/blobs` (`package.json`), so Netlify runs on Node 22.

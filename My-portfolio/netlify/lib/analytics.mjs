@@ -34,34 +34,73 @@ export function geo(context) {
   };
 }
 
+// Automated visitors. They are stored too, marked bot: true, so nobody real is ever dropped by a wrong guess;
+// Studio leaves them out of the lists and only counts them. "bot" must be a word ending ("Googlebot/2.1",
+// "YandexBot;"), so a phone model or app name that merely contains the letters is not caught.
 export const isBot = (ua) =>
-  !ua || /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|python|curl|wget|axios|node-fetch|go-http|java\/|okhttp|scrapy|phantom|puppeteer|playwright|selenium/i.test(ua);
+  !ua ||
+  /bot(?:[\/;\s)]|$)|crawler|spider|slurp|headlesschrome|lighthouse|pagespeed|facebookexternalhit|embedly|python-|python\/|curl\/|wget\/|axios\/|node-fetch|go-http|java\/|okhttp|scrapy|phantomjs|puppeteer|playwright|selenium/i.test(ua);
 
+// What the visitor used, as far as the user-agent string tells. Anything unknown is left empty (never a guess),
+// and Studio still shows the rest: device type, location, time.
 export function parseUA(ua) {
   ua = String(ua || '');
-  const browser =
-    /Edg\//.test(ua) ? 'Edge'
-    : /OPR\/|Opera/.test(ua) ? 'Opera'
-    : /YaBrowser/.test(ua) ? 'Yandex'
+  const m = (re) => (ua.match(re) || [])[1] || '';
+
+  // Browsers built into apps (a link tapped in Telegram, Instagram, …).
+  const app =
+    /Telegram/i.test(ua) ? 'Telegram'
+    : /Instagram/.test(ua) ? 'Instagram'
+    : /FBAN|FBAV|FB_IAB|FBIOS/.test(ua) ? 'Facebook'
+    : /WhatsApp/i.test(ua) ? 'WhatsApp'
+    : /LinkedInApp/i.test(ua) ? 'LinkedIn'
+    : /musical_ly|BytedanceWebview|TikTok/i.test(ua) ? 'TikTok'
+    : /Snapchat/i.test(ua) ? 'Snapchat'
+    : /\bLine\//.test(ua) ? 'LINE'
+    : /GSA\//.test(ua) ? 'Google app'
+    : '';
+  const ios = /iPhone|iPad|iPod/.test(ua);
+  const engine =
+    /Edg(?:e|A|iOS)?\//.test(ua) ? 'Edge'
+    : /OPR\/|Opera|OPT\//.test(ua) ? 'Opera'
+    : /YaBrowser|Yowser/.test(ua) ? 'Yandex Browser'
     : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+    : /UCBrowser/.test(ua) ? 'UC Browser'
+    : /MiuiBrowser/.test(ua) ? 'Mi Browser'
+    : /HuaweiBrowser/.test(ua) ? 'Huawei Browser'
+    : /DuckDuckGo|Ddg\//.test(ua) ? 'DuckDuckGo'
+    : /Vivaldi/.test(ua) ? 'Vivaldi'
     : /Firefox\/|FxiOS/.test(ua) ? 'Firefox'
+    : /; wv\)/.test(ua) ? 'In-app browser'
     : /Chrome\/|CriOS/.test(ua) ? 'Chrome'
-    : /Safari\//.test(ua) ? 'Safari'
-    : 'Other';
+    : /Version\/[\d.]+.*Safari\//.test(ua) ? 'Safari'
+    : ios ? 'In-app browser'
+    : '';
+  const browser = app ? `${app} in-app browser` : engine;
+
   const os =
-    /Windows/.test(ua) ? 'Windows'
-    : /iPhone|iPad|iPod/.test(ua) ? 'iOS'
-    : /Android/.test(ua) ? 'Android'
+    /Windows NT 10/.test(ua) ? 'Windows 10/11'
+    : /Windows/.test(ua) ? 'Windows'
+    : ios ? `iOS ${m(/OS (\d+)[_\d]* like Mac/)}`.trim()
+    : /Android/.test(ua) ? `Android ${m(/Android (\d+)/)}`.trim()
+    : /HarmonyOS/.test(ua) ? 'HarmonyOS'
     : /Mac OS X|Macintosh/.test(ua) ? 'macOS'
     : /CrOS/.test(ua) ? 'ChromeOS'
     : /Linux/.test(ua) ? 'Linux'
-    : 'Other';
+    : '';
+
+  // Phone model: Telegram names it ("Samsung SM-A525F"), Android WebViews keep it; normal Chrome hides it ("K").
+  let model = m(/Telegram-Android\/[\d.]+ \(([^;]+);/) || m(/Android [\d.]+; (?:[a-z]{2}[-_][a-z]{2}; )?([^;)]+?)(?: Build\/|; wv\)|\))/i);
+  if (/^(K|wv|Mobile|Linux|U)$/i.test(model)) model = '';
+  if (!model) model = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Macintosh/.test(ua) ? 'Mac' : '';
+
   const device = /iPad|Tablet/.test(ua) || (/Android/.test(ua) && !/Mobile/.test(ua)) ? 'tablet' : /Mobi|iPhone|iPod/.test(ua) ? 'mobile' : 'desktop';
-  return { browser, os, device };
+  return { browser, os, device, model: clip(model, 60) };
 }
 
-// Requests must come from this site's own pages (a missing Origin is allowed: some browsers omit it on same-origin).
+// Requests must come from this site's own pages. A missing or "null" Origin is allowed: image requests and some
+// in-app browsers send none.
 export function sameOrigin(req) {
   const origin = req.headers.get('origin');
-  return !origin || origin === new URL(req.url).origin;
+  return !origin || origin === 'null' || origin === new URL(req.url).origin;
 }

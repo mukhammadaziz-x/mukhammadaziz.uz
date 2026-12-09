@@ -274,7 +274,7 @@ img.side-ico, img.head-ico { border-radius: 4px; object-fit: cover; }
 }
 .st-note { color: var(--text-muted); line-height: 1.6; }
 .st-note.err { color: var(--red); }
-.st-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+.st-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
 .st-card span { display: block; font-size: 12px; color: var(--text-muted); }
 .st-card b { display: block; margin-top: 2px; font-size: 26px; font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums; }
 .st-chart { display: flex; align-items: flex-end; gap: 2px; height: 120px; }
@@ -295,7 +295,8 @@ img.side-ico, img.head-ico { border-radius: 4px; object-fit: cover; }
 .st-msg { min-width: 220px; max-width: 360px; }
 .st-msg p { margin: 6px 0 0; white-space: pre-wrap; }
 .st-path { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; }
-.st-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 24px; }
+.st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 24px; }
+.st-grid > * { min-width: 0; }
 .st-top h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
 .st-row {
   position: relative; display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; margin-bottom: 3px;
@@ -306,14 +307,23 @@ img.side-ico, img.head-ico { border-radius: 4px; object-fit: cover; }
 .st-row b { font-weight: 500; font-variant-numeric: tabular-nums; }
 .st-foot { margin-top: 18px; line-height: 1.6; }
 @media (max-width: 900px) {
-  .st-cards, .st-grid { grid-template-columns: repeat(2, 1fr); }
+  .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
-  .st-grid { grid-template-columns: 1fr; }
+  .st-grid { grid-template-columns: minmax(0, 1fr); }
 }
 /* Analytics uses the whole width: the live preview has nothing to show there. */
 .a-layout.stats-view { grid-template-columns: 250px 1fr; }
 .a-layout.stats-view .a-preview { display: none !important; }
 @media (max-width: 1100px) {
   .a-layout.stats-view { grid-template-columns: 210px 1fr; }
+}
+.st-visits { min-width: 280px; }
+.st-visit + .st-visit, .st-more { margin-top: 4px; }
+.st-visit summary, .st-more > summary { line-height: 1.5; }
+.st-more > summary { color: var(--accent); font-size: 12.5px; }
+.st-more .st-visit { margin-top: 4px; }
+.st-badge {
+  display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 10px; font-size: 11.5px;
+  background: var(--bg-green); color: var(--pill-text-green);
 }
