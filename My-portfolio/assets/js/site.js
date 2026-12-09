@@ -232,6 +232,15 @@
 
   // Mobile menu.
   $('#menu-toggle').addEventListener('click', () => document.body.classList.toggle('menu-open'));
+  // An open menu also closes on a click anywhere outside it, or with Escape.
+  document.addEventListener('click', (e) => {
+    if (document.body.classList.contains('menu-open') && !e.target.closest('#nav-links, #menu-toggle')) {
+      document.body.classList.remove('menu-open');
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.body.classList.remove('menu-open');
+  });
 
   // Contact form → /api/contact (Netlify Function, netlify/functions/contact.mjs) → Telegram.
   document.addEventListener('submit', async (e) => {
