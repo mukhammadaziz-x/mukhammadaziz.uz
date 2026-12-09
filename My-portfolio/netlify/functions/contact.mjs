@@ -7,7 +7,7 @@
  * The message is also saved in Netlify Blobs with the visitor's anonymous id, so Studio can put the name and email
  * the visitor typed next to that visitor's page views. It counts as delivered if either Telegram or the copy worked.
  */
-import { store, newKey, cleanVid, geo } from '../lib/analytics.mjs';
+import { store, newKey, cleanVid, geo, parseUA } from '../lib/analytics.mjs';
 
 const LIMITS = { name: 100, email: 200, message: 3500 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -45,7 +45,9 @@ export default async (req, context) => {
   let saved = false;
   try {
     const t = Date.now();
-    await store().setJSON(`c/${newKey(t)}`, { t, vid: cleanVid(data.vid), name, email, message, ...geo(context) });
+    // The device too, so Studio can list this person even if their page views never arrived.
+    const ua = parseUA(req.headers.get('user-agent') || '');
+    await store().setJSON(`c/${newKey(t)}`, { t, vid: cleanVid(data.vid), name, email, message, ...ua, ...geo(context) });
     saved = true;
   } catch (e) {
     console.error('contact: could not save the message', e.message);

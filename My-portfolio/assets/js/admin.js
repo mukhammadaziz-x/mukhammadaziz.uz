@@ -436,7 +436,7 @@
         <div class="a-head"><h1>📊 <span>Analytics</span></h1>
           <div class="a-head-actions">
             <select id="stats-days" class="a-input st-days" title="Period">
-              ${[7, 30, 90].map((d) => `<option value="${d}"${d === statsDays ? ' selected' : ''}>Last ${d} days</option>`).join('')}
+              ${[[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [0, 'All time']].map(([d, l]) => `<option value="${d}"${d === statsDays ? ' selected' : ''}>${l}</option>`).join('')}
             </select>
             <button class="a-btn ghost" data-act="stats-refresh" title="Load again">↻ Refresh</button>
           </div></div>
@@ -1101,7 +1101,7 @@
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (el.id === 'stats-days') {
-      statsDays = Number(el.value) || 30;
+      statsDays = Number(el.value); // 0 = all time
       return loadStats(false);
     }
     if (!content || !el.closest('#editor')) return;
@@ -1314,38 +1314,79 @@
 
   /* ================= analytics ================= */
   // Studio → 📊 Analytics. Page views come from /api/track (netlify/functions/track.mjs), messages from the contact form
-  // (contact.mjs). /api/stats (stats.mjs) gives them only to the site owner, checked with this session's GitHub token.
+  // (contact.mjs). /api/stats (stats.mjs) gives the whole history, only to the site owner (checked with this session's
+  // GitHub token). The period picker only filters it, so a returning visitor's earlier visits are always shown.
   // Opening Studio marks this browser as the owner's, so the owner's own visits to the site are not counted.
   try { localStorage.setItem('nz-notrack', '1'); } catch (e) {}
-  let statsDays = 30;
-  let stats = null; // { days, loading } | { days, data } | { days, error }
+  let statsDays = 30; // 0 = all time
+  let stats = null; // { loading } | { data } | { error }
 
   async function loadStats(force) {
-    if (!force && stats && stats.days === statsDays) return renderStats();
-    const days = statsDays;
-    stats = { days, loading: true };
+    if (!force && stats && !stats.error) return renderStats();
+    stats = { loading: true };
     renderStats();
     try {
-      const r = await fetch('/api/stats?days=' + days, { headers: { Authorization: 'Bearer ' + session.token }, cache: 'no-store' });
+      const r = await fetch('/api/stats', { headers: { Authorization: 'Bearer ' + session.token }, cache: 'no-store' });
       const res = await r.json().catch(() => ({}));
       if (r.status === 404) throw new Error('Analytics is not on the live site yet: push this update and wait for the Netlify deploy to finish.');
       if (!r.ok || !res.ok) throw new Error(res.error || 'Could not load analytics (HTTP ' + r.status + ').');
-      if (days === statsDays) stats = { days, data: res };
+      stats = { data: res };
     } catch (e) {
-      if (days === statsDays) stats = { days, error: e.message };
+      stats = { error: e.message };
     }
     if (view === 'analytics') renderStats();
   }
 
+  const DAY_MS = 86400000;
+  const SESSION_GAP = 30 * 60 * 1000; // a new visit starts after 30 minutes without opening a page
+  const dayOf = (t) => new Date(t).toISOString().slice(0, 10); // UTC, like the stored data
   const flag = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🌐');
   const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const whenFull = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const clock = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  // "today", "yesterday", "5 days ago", "2 weeks ago", "1 month ago", "1 year ago" — by calendar day, in local time.
+  function ago(t) {
+    const midnight = (x) => new Date(new Date(x).toDateString()).getTime();
+    const d = Math.round((midnight(Date.now()) - midnight(t)) / DAY_MS);
+    const n = (k, w) => `${k} ${w}${k > 1 ? 's' : ''} ago`;
+    if (d <= 0) return 'today';
+    if (d === 1) return 'yesterday';
+    if (d < 7) return n(d, 'day');
+    if (d < 30) return n(Math.floor(d / 7), 'week');
+    if (d < 365) return n(Math.floor(d / 30), 'month');
+    return n(Math.floor(d / 365), 'year');
+  }
   const place = (v) => [v.city, v.countryName || v.country].filter(Boolean).join(', ') || 'Unknown';
   const pageTitle = (path) => {
     const slug = decodeURIComponent(String(path || '/')).replace(/^\/+|\/+$/g, '');
     const pg = content && content.pages.find((p) => (p.slug || '') === slug);
     return pg ? pg.title || 'Untitled' : '/' + slug;
   };
-  const DEVICE = { mobile: '📱', tablet: '📱', desktop: '💻' };
+  const DEVICE = { mobile: '📱 Phone', tablet: '📱 Tablet', desktop: '💻 Computer' };
+  // "📱 Phone · SM-A525F" / "Telegram in-app browser · Android 13". Whatever is unknown says so, the rest still shows.
+  const deviceHtml = (v) => `${DEVICE[v.device] || '❔ Unknown device'}${v.model ? ' · ' + esc(v.model) : ''}<br>
+    <span class="muted small">${esc(v.browser || 'Unknown browser')} · ${esc(v.os || 'Unknown system')}</span>`;
+  const pagesOf = (list) => list.filter((v) => !v.msg);
+  // 75000 → "1m 15s"
+  const dur = (ms) => {
+    const s = Math.round((ms || 0) / 1000);
+    if (s < 1) return '—';
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h ? `${h}h ${m}m` : m ? `${m}m${r ? ` ${r}s` : ''}` : `${r}s`;
+  };
+  const timeOf = (list) => list.reduce((a, v) => a + (v.ms || 0), 0);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+  // A visitor's page views split into visits: a new visit starts after a 30-minute gap.
+  function visitsOf(views) {
+    const out = [];
+    for (const v of views) {
+      const cur = out[out.length - 1];
+      if (cur && v.t - cur.views[cur.views.length - 1].t < SESSION_GAP) cur.views.push(v);
+      else out.push({ start: v.t, views: [v] });
+    }
+    return out;
+  }
 
   function topList(title, rows, total) {
     if (!rows.length) return `<section class="a-card st-top"><h3>${esc(title)}</h3><p class="muted small">Nothing yet.</p></section>`;
@@ -1363,102 +1404,132 @@
     return [...m].sort((a, b) => b[1] - a[1]);
   };
 
+  // One visit: "9 Dec 2026, 13:00 · today · 3 pages · 4m 10s", opening to the pages in order.
+  const visitHtml = (s) => {
+    const n = pagesOf(s.views).length;
+    const sum = [ago(s.start), n ? plural(n, 'page') : '', s.views.some((v) => v.msg) ? '✉️ wrote to you' : ''].filter(Boolean).join(' · ');
+    return `<details class="st-visit"><summary><b>${esc(whenFull(s.start))}</b> <span class="muted">· ${esc(sum)}${timeOf(s.views) ? ' · ' + dur(timeOf(s.views)) : ''}</span></summary>
+    <ol class="st-path">${s.views.map((v) => `<li><span class="muted">${esc(clock(v.t))}</span> ${v.msg ? '✉️ Sent you a message' : esc(pageTitle(v.path))}${v.ms ? ` <span class="muted">· ${dur(v.ms)}</span>` : ''}</li>`).join('')}</ol></details>`;
+  };
+
   function renderStats() {
     const box = $('#stats');
     if (!box) return;
     if (!stats || stats.loading) return void (box.innerHTML = '<p class="muted">Loading…</p>');
     if (stats.error) return void (box.innerHTML = `<div class="a-card st-note err">${esc(stats.error)}</div>`);
-    const { views, contacts, from, to } = stats.data;
+    const { views: recorded, contacts, today } = stats.data;
+    // Suspected bots (crawlers, link previews) are stored but not listed; they are only counted.
+    const all = recorded.filter((v) => !v.bot);
+    const oldest = [...all, ...contacts].reduce((m, r) => Math.min(m, r.t || m), Date.now());
+    const first = dayOf(oldest);
+    const from = statsDays ? dayOf(Date.parse(today) - (statsDays - 1) * DAY_MS) : first < today ? first : today;
+    const inRange = (t) => dayOf(t) >= from;
+    const views = all.filter((v) => inRange(v.t));
+    const bots = recorded.filter((v) => v.bot && inRange(v.t)).length;
 
-    // One entry per visitor (the anonymous id their browser keeps), named when they wrote through the contact form.
+    // Every visitor with their whole history; listed if they came in the chosen period. A message sent through the
+    // contact form is part of that history too, so whoever wrote is listed even if none of their page views arrived.
     const byVid = new Map();
-    for (const v of views) {
-      const id = v.vid || 'view-' + v.t;
-      let p = byVid.get(id);
-      if (!p) byVid.set(id, (p = { id, views: [] }));
-      p.views.push(v);
+    const add = (id, v) => {
+      if (!byVid.has(id)) byVid.set(id, { id, views: [] });
+      byVid.get(id).views.push(v);
+    };
+    for (const v of all) add(v.vid || 'view-' + v.t, v);
+    for (const c of contacts) add(c.vid || 'msg-' + c.t, { ...c, msg: true, contact: c, path: '', ms: 0 });
+    for (const p of byVid.values()) {
+      p.views.sort((a, b) => a.t - b.t);
+      p.visits = visitsOf(p.views);
+      p.pages = pagesOf(p.views);
+      p.returns = Math.max(0, visitsOf(p.pages).length - 1); // a message on its own is not a return visit
     }
     const named = new Map();
-    for (const c of [...contacts].sort((a, b) => a.t - b.t)) if (c.vid) named.set(c.vid, c);
-    const people = [...byVid.values()].sort((a, b) => b.views[b.views.length - 1].t - a.views[a.views.length - 1].t);
+    for (const c of [...contacts].sort((a, b) => a.t - b.t)) named.set(c.vid || 'msg-' + c.t, c);
+    const people = [...byVid.values()]
+      .filter((p) => p.views.some((v) => inRange(v.t)))
+      .sort((a, b) => b.views[b.views.length - 1].t - a.views[a.views.length - 1].t);
 
-    // Views per day (UTC, like the stored data).
-    const dayOf = (t) => new Date(t).toISOString().slice(0, 10);
-    const days = [];
-    for (let t = Date.parse(from); dayOf(t) <= to; t += 86400000) days.push(dayOf(t));
-    const perDay = new Map(days.map((d) => [d, { views: 0, people: new Set() }]));
+    // Chart: one bar per day, or per week for long periods.
+    const span = Math.round((Date.parse(today) - Date.parse(from)) / DAY_MS) + 1;
+    const step = span > 120 ? 7 : 1;
+    const bars = [];
+    for (let t = Date.parse(from); dayOf(t) <= today; t += step * DAY_MS) bars.push({ from: dayOf(t), to: dayOf(Math.min(t + (step - 1) * DAY_MS, Date.parse(today))), views: 0, people: new Set() });
     for (const v of views) {
-      const d = perDay.get(dayOf(v.t));
-      if (d) d.views++, d.people.add(v.vid || v.t);
+      const b = bars[Math.floor((Date.parse(dayOf(v.t)) - Date.parse(from)) / DAY_MS / step)];
+      if (b) b.views++, b.people.add(v.vid || v.t);
     }
-    const peak = Math.max(1, ...[...perDay.values()].map((d) => d.views));
-    const inRange = contacts.filter((c) => dayOf(c.t) >= from);
+    const peak = Math.max(1, ...bars.map((b) => b.views));
 
+    const periodContacts = contacts.filter((c) => inRange(c.t));
     const cards = [
-      ['Visitors', byVid.size],
+      ['Visitors', people.length],
+      ['Returning', people.filter((p) => p.returns).length],
       ['Page views', views.length],
-      ['Messages', inRange.length],
+      ['Messages', periodContacts.length],
       ['Countries', new Set(views.map((v) => v.country).filter(Boolean)).size],
+      ['Avg. time per visitor', dur(people.length ? timeOf(views) / people.length : 0)],
     ];
-    const firstViews = people.map((p) => p.views[0]);
+    const firstViews = people.map((p) => p.views.find((v) => inRange(v.t) && !v.msg) || p.views.find((v) => inRange(v.t)));
 
     const messages = contacts.length
-      ? `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>When</th><th>Name</th><th>Email</th><th>From</th><th>Message</th><th>Pages seen</th></tr></thead><tbody>${contacts
+      ? `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>When</th><th>Name</th><th>Email</th><th>From</th><th>Message</th><th>Visits</th></tr></thead><tbody>${contacts
           .map((c) => {
-            const seen = c.vid && byVid.get(c.vid) ? byVid.get(c.vid).views.length : 0;
-            return `<tr><td class="nowrap">${esc(when(c.t))}</td><td><b>${esc(c.name)}</b></td>
+            const p = c.vid && byVid.get(c.vid);
+            return `<tr><td class="nowrap">${esc(whenFull(c.t))}<br><span class="muted small">${esc(ago(c.t))}</span></td><td><b>${esc(c.name)}</b></td>
               <td><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></td>
-              <td class="nowrap">${flag(c.country)} ${esc(place(c))}</td>
+              <td class="nowrap">${flag(c.country)} ${esc(place(c))}${c.device || c.browser ? `<br>${deviceHtml(c)}` : ''}</td>
               <td class="st-msg"><details><summary>${esc(c.message.slice(0, 70))}${c.message.length > 70 ? '…' : ''}</summary><p>${esc(c.message)}</p></details></td>
-              <td>${seen || '—'}</td></tr>`;
+              <td class="nowrap">${p && p.pages.length ? `${plural(p.visits.length, 'visit')}<br><span class="muted small">${plural(p.pages.length, 'page')}</span>` : '<span class="muted small">visit not recorded</span>'}</td></tr>`;
           })
           .join('')}</tbody></table></div>`
       : '<p class="muted small">No messages yet. When someone writes through the contact form, their name and email show up here — and next to their visits below.</p>';
 
     const visitors = people.length
-      ? `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>Visitor</th><th>Location</th><th>Device</th><th>Pages</th><th>Came from</th><th>Last seen</th></tr></thead><tbody>${people
+      ? `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>Visitor</th><th>Location</th><th>Device · browser</th><th>Visits <span class="muted">(newest first)</span></th><th>Time on site</th><th>Came from</th></tr></thead><tbody>${people
           .slice(0, 300)
           .map((p) => {
-            const v0 = p.views[0];
-            const last = p.views[p.views.length - 1];
+            // Location and device from the latest record that has them (old messages were saved without a device).
+            const latest = (has) => [...p.views].reverse().find(has) || p.views[p.views.length - 1];
+            const where = latest((v) => v.country || v.city);
+            const what = latest((v) => v.device || v.browser);
+            const firstPage = p.pages[0];
             const who = named.get(p.id);
-            const dayCount = new Set(p.views.map((v) => dayOf(v.t))).size;
-            return `<tr><td>${who ? `<b>${esc(who.name)}</b><br><a class="small" href="mailto:${esc(who.email)}">${esc(who.email)}</a>` : `<span class="muted">Anonymous</span> <code class="small">${esc(p.id.slice(0, 6))}</code>`}</td>
-              <td class="nowrap">${flag(last.country)} ${esc(place(last))}</td>
-              <td class="nowrap">${DEVICE[last.device] || '💻'} ${esc(last.browser || '')} · ${esc(last.os || '')}</td>
-              <td><details><summary>${p.views.length} view${p.views.length > 1 ? 's' : ''}${dayCount > 1 ? ` · ${dayCount} days` : ''}</summary><ol class="st-path">${p.views
-                .map((v) => `<li><span class="muted">${esc(when(v.t))}</span> ${esc(pageTitle(v.path))}</li>`)
-                .join('')}</ol></details></td>
-              <td>${esc(v0.ref || v0.src || 'Direct')}</td>
-              <td class="nowrap">${esc(when(last.t))}</td></tr>`;
+            const visits = [...p.visits].reverse();
+            const shown = visits.slice(0, 4).map(visitHtml).join('');
+            const more = visits.length > 4 ? `<details class="st-more"><summary>+ ${plural(visits.length - 4, 'earlier visit')}</summary>${visits.slice(4).map(visitHtml).join('')}</details>` : '';
+            return `<tr><td>${who ? `<b>${esc(who.name)}</b><br><a class="small" href="mailto:${esc(who.email)}">${esc(who.email)}</a>` : `<span class="muted">Anonymous</span> <code class="small">${esc(p.id.slice(0, 6))}</code>`}
+                ${p.returns ? `<br><span class="st-badge">↺ came back ${plural(p.returns, 'time')}</span>` : ''}</td>
+              <td class="nowrap">${flag(where.country)} ${esc(place(where))}</td>
+              <td class="nowrap">${deviceHtml(what)}</td>
+              <td class="st-visits">${shown}${more}</td>
+              <td class="nowrap">${p.pages.length ? `<b>${dur(timeOf(p.views))}</b><br><span class="muted small">${plural(p.pages.length, 'page')}</span>` : '<span class="muted small">page views<br>not recorded</span>'}</td>
+              <td>${firstPage ? esc(firstPage.ref || firstPage.src || 'Direct') : '<span class="muted">Not recorded</span>'}<br><span class="muted small">first seen ${esc(ago(p.views[0].t))}</span></td></tr>`;
           })
           .join('')}</tbody></table></div>${people.length > 300 ? '<p class="muted small">Showing the 300 most recent visitors.</p>' : ''}`
-      : `<div class="a-card st-note">No visits recorded in this period yet. Counting starts once this update is live.
-          To test it, open the site in another browser or on your phone — this browser is marked as yours, so its visits are not counted.</div>`;
+      : `<div class="a-card st-note">${all.length || contacts.length ? 'No visits in this period. Choose a longer one above.' : `No visits recorded yet. Counting starts once this update is live.
+          To test it, open the site in another browser or on your phone — this browser is marked as yours, so its visits are not counted.`}</div>`;
 
     box.innerHTML = `
       <div class="st-cards">${cards.map(([l, n]) => `<div class="a-card st-card"><span>${l}</span><b>${n}</b></div>`).join('')}</div>
       <section class="a-card st-chart-card">
-        <div class="st-chart">${days
-          .map((d) => {
-            const x = perDay.get(d);
-            return `<i style="--h:${(x.views / peak) * 100}%" title="${esc(d)}: ${x.views} views, ${x.people.size} visitors"></i>`;
-          })
+        <div class="st-chart">${bars
+          .map((b) => `<i style="--h:${(b.views / peak) * 100}%" title="${esc(b.from === b.to ? b.from : b.from + ' – ' + b.to)}: ${b.views} views, ${b.people.size} visitors"></i>`)
           .join('')}</div>
-        <div class="st-axis muted small"><span>${esc(from)}</span><span>Page views per day (UTC)</span><span>${esc(to)}</span></div>
+        <div class="st-axis muted small"><span>${esc(from)}</span><span>Page views per ${step > 1 ? 'week' : 'day'} (UTC)</span><span>${esc(today)}</span></div>
       </section>
       <h3 class="a-sub">✉️ People who wrote to you <span class="muted small">(all time)</span></h3>
       ${messages}
-      <h3 class="a-sub">👥 Visitors</h3>
+      <h3 class="a-sub">👥 Visitors <span class="muted small">— everyone who came in this period, with all their visits</span></h3>
       ${visitors}
       <div class="st-grid">
         ${topList('Pages', countBy(views, (v) => esc(pageTitle(v.path))), views.length)}
-        ${topList('Came from', countBy(firstViews, (v) => esc(v.ref || v.src || 'Direct')), firstViews.length)}
+        ${topList('Came from', countBy(firstViews, (v) => (v.msg ? 'Not recorded' : esc(v.ref || v.src || 'Direct'))), firstViews.length)}
         ${topList('Countries', countBy(firstViews, (v) => (v.country ? `${flag(v.country)} ${esc(v.countryName || v.country)}` : '')), firstViews.length)}
-        ${topList('Devices', countBy(firstViews, (v) => `${DEVICE[v.device] || '💻'} ${esc(v.browser || 'Other')} · ${esc(v.os || 'Other')}`), firstViews.length)}
+        ${topList('Devices', countBy(firstViews, (v) => `${DEVICE[v.device] || '❔ Unknown device'} · ${esc(v.browser || 'Unknown browser')} · ${esc(v.os || 'Unknown system')}`), firstViews.length)}
       </div>
+      ${bots ? `<p class="muted small">🤖 Not listed: ${plural(bots, 'automated visit')} in this period (search engines, link previews).</p>` : ''}
       <p class="muted small st-foot">Visitors are anonymous: a website cannot see who someone is. A name and email appear only when the visitor
-        types them into the contact form. Location is approximate (from the network), and no IP addresses are stored.</p>`;
+        types them into the contact form. A returning visitor is recognised in the same browser on the same device.
+        Location is approximate (from the network), and no IP addresses are stored.</p>`;
   }
 
   /* ================= toasts ================= */

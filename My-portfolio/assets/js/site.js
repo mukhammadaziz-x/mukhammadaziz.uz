@@ -283,26 +283,87 @@
       return fallbackVid || (fallbackVid = randomId());
     }
   }
+  // Three ways to send, so no browser (in-app ones from Telegram, Instagram… included) loses a visit:
+  // fetch → if that fails, a plain image request, which every browser makes. When the page is being closed,
+  // sendBeacon goes first, as it is the one that survives the page going away.
+  const ENDPOINT = '/api/p';
+  function sendImage(data) {
+    try {
+      new Image().src = ENDPOINT + '?d=' + encodeURIComponent(data) + '&_=' + Date.now().toString(36);
+    } catch (e) {}
+  }
+  function send(body, leaving) {
+    const data = JSON.stringify(body);
+    if (leaving) {
+      try {
+        // text/plain keeps sendBeacon simple in every browser; the function parses the JSON itself.
+        if (navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([data], { type: 'text/plain' }))) return;
+      } catch (e) {}
+    }
+    if (!window.fetch) return sendImage(data);
+    try {
+      fetch(ENDPOINT, { method: 'POST', body: data, keepalive: true, headers: { 'Content-Type': 'text/plain' } })
+        .then((r) => { if (!r.ok && r.status !== 400) sendImage(data); })
+        .catch(() => sendImage(data));
+    } catch (e) {
+      sendImage(data);
+    }
+  }
+
+  // The phone's model (e.g. "SM-A525F"), where the browser tells it (Chrome on Android). Never waits long.
+  const deviceModel = new Promise((resolve) => {
+    try {
+      const ua = navigator.userAgentData;
+      if (!ua || !ua.getHighEntropyValues) return resolve('');
+      setTimeout(() => resolve(''), 400);
+      ua.getHighEntropyValues(['model']).then((v) => resolve((v && v.model) || ''), () => resolve(''));
+    } catch (e) {
+      resolve('');
+    }
+  });
+
+  // Time on each page: counted only while the page is actually on screen (not in a background tab).
+  // Sent when the visitor leaves the page, switches tab or app, or closes the browser; the largest value counts.
+  let current = null; // { vid, pid, ms, since, sent }
+  function flushTime() {
+    if (!current) return;
+    if (current.since) current.ms += Date.now() - current.since;
+    current.since = document.visibilityState === 'visible' ? Date.now() : 0;
+    const ms = Math.min(current.ms, 4 * 3600 * 1000);
+    if (ms < 1000 || ms - current.sent < 1000) return;
+    current.sent = ms;
+    send({ kind: 'time', vid: current.vid, pid: current.pid, ms }, true);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!current) return;
+    if (document.visibilityState === 'hidden') flushTime();
+    else current.since = Date.now();
+  });
+  addEventListener('pagehide', flushTime);
+
   let lastTracked = '';
   let landing = true;
   function track() {
-    if (!TRACK || location.pathname === lastTracked) return;
-    const vid = visitorId();
-    if (vid === null) return;
-    lastTracked = location.pathname;
-    const body = { vid, path: location.pathname, lang: navigator.language || '' };
-    if (landing) {
-      // Where the visitor came from: only on the first page they open.
-      body.ref = document.referrer;
-      body.src = params.get('utm_source') || params.get('ref') || '';
-      landing = false;
-    }
-    const data = JSON.stringify(body);
     try {
-      // text/plain keeps sendBeacon simple in every browser; the function parses the JSON itself.
-      if (navigator.sendBeacon && navigator.sendBeacon('/api/track', new Blob([data], { type: 'text/plain' }))) return;
+      if (!TRACK || location.pathname === lastTracked) return;
+      const vid = visitorId();
+      if (vid === null) return;
+      flushTime(); // the page being left
+      lastTracked = location.pathname;
+      const pid = randomId();
+      current = { vid, pid, ms: 0, since: document.visibilityState === 'visible' ? Date.now() : 0, sent: 0 };
+      const body = { vid, pid, path: location.pathname, lang: navigator.language || '' };
+      if (landing) {
+        // Where the visitor came from: only on the first page they open.
+        body.ref = document.referrer;
+        body.src = params.get('utm_source') || params.get('ref') || '';
+        landing = false;
+      }
+      deviceModel.then((model) => {
+        if (model) body.model = model;
+        send(body);
+      });
     } catch (e) {}
-    fetch('/api/track', { method: 'POST', body: data, keepalive: true }).catch(() => {});
   }
 
   /* ---------- boot ---------- */
