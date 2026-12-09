@@ -92,16 +92,16 @@
               "url": "https://stackoverflow.com/users/31898858/muhammadaziz-xabibullayev"
             },
             {
-              "icon": "assets/images/linkedin.svg",
-              "label": "LinkedIn",
-              "desc": "muhammadaziz-x",
-              "url": "https://www.linkedin.com/in/muhammadaziz-x/"
-            },
-            {
               "icon": "si:huggingface",
               "label": "Hugging Face",
               "desc": "mukhammadaziz-x",
               "url": "https://huggingface.co/mukhammadaziz-x"
+            },
+            {
+              "icon": "assets/images/linkedin.svg",
+              "label": "LinkedIn",
+              "desc": "muhammadaziz-x",
+              "url": "https://www.linkedin.com/in/muhammadaziz-x/"
             },
             {
               "icon": "si:medium",
