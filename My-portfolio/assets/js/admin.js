@@ -91,6 +91,7 @@
   const SESSION_KEY = 'nz-session';
   const FAILS_KEY = 'nz-fails';
   const IDLE_LIMIT = 60 * 60 * 1000; // auto log-out after an hour without activity
+  const REMEMBER_LIMIT = 30 * 24 * 3600 * 1000; // "Remember me": stays signed in on this device for 30 days
   const DEFAULT_REPO = { owner: 'mukhammadaziz-x', repo: 'mukhammadaziz.uz', branch: 'main', root: 'My-portfolio' };
 
   let session = null; // { user, owner, repo, branch, root, token }
@@ -205,7 +206,6 @@
     $('#gate-sub').textContent = setup ? 'Choose a login and a strong password. You only do this once.' : 'Studio for your site.';
     $('#gate-btn').textContent = setup ? 'Create login' : 'Sign in';
     gateForm.elements.password.autocomplete = setup ? 'new-password' : 'current-password';
-    $('#gate-foot').innerHTML = setup ? '' : 'Forgot the password? Delete <code>data/auth.json</code> in GitHub and open this page again to set up a new one.';
     if (setup) {
       const old = store.get('nz-gh') || {}; // token saved by an older version of the admin
       for (const k of ['owner', 'repo', 'branch', 'root']) gateForm.elements[k].value = old[k] ?? DEFAULT_REPO[k];
@@ -251,7 +251,7 @@
         await gh.putFile('data/auth.json', b64encode(JSON.stringify(sealed, null, 2) + '\n'), 'Set up Studio login', existing && existing.sha, cfg);
         store.del('nz-gh');
         vault = sealed;
-        startSession({ ...cfg, user: v.username.trim() });
+        startSession({ ...cfg, user: v.username.trim() }, !!v.remember);
         toast('Login created. From now on sign in with your login and password.', 'ok');
       } else {
         let cfg;
@@ -262,7 +262,7 @@
           throw new Error('Wrong login or password.');
         }
         store.del(FAILS_KEY);
-        startSession({ ...cfg, user: v.username.trim() });
+        startSession({ ...cfg, user: v.username.trim() }, !!v.remember);
       }
       gateForm.reset();
     } catch (err) {
@@ -273,27 +273,44 @@
     }
   });
 
-  function startSession(s) {
-    setSession(s);
+  // The session lives in sessionStorage (gone when the tab closes, and after an hour without activity), or with
+  // "Remember me" in localStorage: it survives closing the browser, for 30 days from sign-in. Log out ends both.
+  const sessionStore = (s) => (s && s.remember ? localStorage : sessionStorage);
+  const stillValid = (s) =>
+    !!(s && s.token) && (s.remember ? Date.now() - (s.since || 0) < REMEMBER_LIMIT : Date.now() - (s.active || 0) < IDLE_LIMIT);
+  function savedSession() {
+    for (const where of [sessionStorage, localStorage]) {
+      const s = store.get(SESSION_KEY, where);
+      if (stillValid(s)) return s;
+      store.del(SESSION_KEY, where);
+    }
+    return null;
+  }
+
+  function startSession(s, remember) {
+    setSession(s, remember);
     enterStudio();
   }
-  function setSession(s) {
-    session = s;
-    store.set(SESSION_KEY, { ...s, active: Date.now() }, sessionStorage);
+  function setSession(s, remember = false) {
+    session = { ...s, remember, since: remember && session && session.remember ? session.since : Date.now() };
+    store.del(SESSION_KEY, remember ? sessionStorage : localStorage);
+    store.set(SESSION_KEY, { ...session, active: Date.now() }, sessionStore(session));
     $('#who').textContent = s.user;
   }
   function logout() {
     store.del(SESSION_KEY, sessionStorage);
+    store.del(SESSION_KEY, localStorage);
     session = null;
     dirty = false; // unpublished changes stay saved in localStorage
     location.reload();
   }
-  // Idle timeout.
-  const touch = () => session && store.set(SESSION_KEY, { ...session, active: Date.now() }, sessionStorage);
+  // Idle timeout (a remembered session only ends after its 30 days).
+  const touch = () => session && store.set(SESSION_KEY, { ...session, active: Date.now() }, sessionStore(session));
   ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, touch, { passive: true }));
   setInterval(() => {
-    const s = store.get(SESSION_KEY, sessionStorage);
-    if (session && (!s || Date.now() - s.active > IDLE_LIMIT)) logout();
+    if (!session) return;
+    const s = store.get(SESSION_KEY, sessionStore(session));
+    if (!stillValid(s)) logout();
   }, 60 * 1000);
 
   // Three-way merge of content.json — shared with the code→main GitHub Action (assets/js/merge3.js).
@@ -994,7 +1011,7 @@
       const sealed = await seal(v.username, v.password, cfg);
       await gh.putFile('data/auth.json', b64encode(JSON.stringify(sealed, null, 2) + '\n'), 'Update Studio login', existing && existing.sha, cfg);
       vault = sealed;
-      setSession({ ...cfg, user: v.username.trim() });
+      setSession({ ...cfg, user: v.username.trim() }, !!session.remember);
       accModal.hidden = true;
       toast('Saved. The new login works everywhere after the next deploy (about a minute).', 'ok');
     } catch (err) {
@@ -1545,8 +1562,8 @@
 
   /* ================= boot ================= */
   (async function boot() {
-    const s = store.get(SESSION_KEY, sessionStorage);
-    if (s && s.token && Date.now() - s.active < IDLE_LIMIT) {
+    const s = savedSession();
+    if (s) {
       session = s;
       return enterStudio();
     }
