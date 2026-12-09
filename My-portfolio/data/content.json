@@ -74,12 +74,6 @@
               "url": "mailto:muhammadazizxabibullayev@gmail.com"
             },
             {
-              "icon": "📞",
-              "label": "Phone",
-              "desc": "+998 88 082 94 44",
-              "url": "tel:+998880829444"
-            },
-            {
               "icon": "si:github",
               "label": "GitHub",
               "desc": "mukhammadaziz-x",
@@ -102,6 +96,12 @@
               "label": "LinkedIn",
               "desc": "muhammadaziz-x",
               "url": "https://www.linkedin.com/in/muhammadaziz-x/"
+            },
+            {
+              "icon": "si:huggingface",
+              "label": "Hugging Face",
+              "desc": "mukhammadaziz-x",
+              "url": "https://huggingface.co/mukhammadaziz-x"
             },
             {
               "icon": "si:medium",
@@ -539,21 +539,27 @@
           "type": "timeline",
           "items": [
             {
-              "date": "Aug 2026 - Present",
+              "date": "Dec 2026 - Present",
+              "title": "Enterprise System Technologies",
+              "subtitle": "Software Engineer",
+              "text": ""
+            },
+            {
+              "date": "Aug 2026 - Dec 2026",
               "title": "SIFCO International",
               "subtitle": "Software Engineer",
               "text": ""
             },
             {
               "date": "Dec 2025 — Feb 2026",
-              "title": "Backend Developer",
-              "subtitle": "SATLY",
+              "title": "SATLY",
+              "subtitle": "Backend Developer",
               "text": ""
             },
             {
               "date": "Dec 2025 — Jan 2026",
-              "title": "Teacher Assistant",
-              "subtitle": "PDP Junior",
+              "title": "PDP Junior",
+              "subtitle": "Teacher Assistant",
               "text": ""
             }
           ]
@@ -1035,6 +1041,13 @@
               "desc": "Osnova",
               "tags": "",
               "url": "assets/images/certifications/GPT_ основы промпт-инженерии.pdf"
+            },
+            {
+              "image": "assets/uploads/1795502184913-union-certificate.jpg",
+              "title": "Certificate",
+              "desc": "Union Paper and Board",
+              "tags": "",
+              "url": "assets/uploads/1795502184913-union-certificate.jpg"
             }
           ]
         }
@@ -1694,6 +1707,139 @@
           "type": "form",
           "button": "Send message",
           "success": "Thanks! Your message has been sent — I'll get back to you soon."
+        }
+      ]
+    },
+    {
+      "slug": "projects/salombek",
+      "title": "Salombek",
+      "icon": "🚀",
+      "cover": "",
+      "description": "",
+      "draft": true,
+      "fullWidth": false,
+      "blocks": [
+        {
+          "type": "callout",
+          "icon": "📌",
+          "color": "gray",
+          "text": "**Role:** Software Engineer\n**When:** 2026\n**Stack:** Python, FastAPI, PostgreSQL"
+        },
+        {
+          "type": "text",
+          "text": "What the project is, who uses it and which problem it solves — two or three sentences.\n\nThen what you built and the hardest part of it."
+        },
+        {
+          "type": "h1",
+          "text": "Stack"
+        },
+        {
+          "type": "badges",
+          "items": [
+            {
+              "label": "Python",
+              "color": "blue",
+              "url": ""
+            },
+            {
+              "label": "PostgreSQL",
+              "color": "blue",
+              "url": ""
+            },
+            {
+              "label": "Docker",
+              "color": "blue",
+              "url": ""
+            }
+          ]
+        },
+        {
+          "type": "h1",
+          "text": "What I built"
+        },
+        {
+          "type": "cards",
+          "columns": "2",
+          "items": [
+            {
+              "icon": "⚙️",
+              "title": "Main feature",
+              "desc": "What it does for the user.",
+              "url": ""
+            },
+            {
+              "icon": "🛂",
+              "title": "Admin tools",
+              "desc": "What the admin can see and do.",
+              "url": ""
+            }
+          ]
+        },
+        {
+          "type": "h1",
+          "text": "Problems and how I solved them"
+        },
+        {
+          "type": "toggle",
+          "open": true,
+          "title": "The hardest problem",
+          "text": "**Problem.** What went wrong or what was hard.\n\n**Solution.** What you built, and the result (a number if you have one)."
+        },
+        {
+          "type": "h1",
+          "text": "In numbers"
+        },
+        {
+          "type": "cards",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "🎯",
+              "title": "0 errors",
+              "desc": "What the number measures.",
+              "url": ""
+            },
+            {
+              "icon": "⚡",
+              "title": "< 1 s",
+              "desc": "What the number measures.",
+              "url": ""
+            },
+            {
+              "icon": "🧪",
+              "title": "100+ tests",
+              "desc": "What the number measures.",
+              "url": ""
+            }
+          ]
+        },
+        {
+          "type": "video",
+          "src": "",
+          "poster": "",
+          "caption": "",
+          "width": "full"
+        },
+        {
+          "type": "button",
+          "icon": "📬",
+          "label": "Want something like this? Let’s talk",
+          "url": "/contact"
+        }
+      ]
+    },
+    {
+      "slug": "blog/new-blog",
+      "title": "New blog",
+      "icon": "📄",
+      "cover": "",
+      "description": "",
+      "draft": true,
+      "fullWidth": true,
+      "blocks": [
+        {
+          "type": "text",
+          "text": ""
         }
       ]
     }
