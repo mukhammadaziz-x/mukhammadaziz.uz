@@ -68,6 +68,7 @@
     document.body.classList.remove('menu-open');
     index = null;
     reveal();
+    track();
   }
 
   /* ---------- navigation ---------- */
@@ -250,7 +251,7 @@
       const r = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), vid: TRACK ? visitorId() || '' : '' }),
       });
       const res = await r.json().catch(() => ({}));
       if (!r.ok || !res.ok) throw new Error(res.error || r.status);
@@ -266,6 +267,44 @@
     }
   });
 
+  /* ---------- analytics ---------- */
+  // Anonymous page views for Studio → 📊 Analytics (netlify/functions/track.mjs). No cookies: the visitor id is a
+  // random string kept only in this browser. Studio marks the owner's browser (nz-notrack), so own visits don't count.
+  const TRACK = !PREVIEW && /^https?:$/.test(location.protocol) && !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname);
+  const randomId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  let fallbackVid = '';
+  function visitorId() {
+    try {
+      if (localStorage.getItem('nz-notrack')) return null;
+      let id = localStorage.getItem('nz-vid');
+      if (!/^[a-z0-9]{8,32}$/.test(id || '')) localStorage.setItem('nz-vid', (id = randomId()));
+      return id;
+    } catch (e) {
+      return fallbackVid || (fallbackVid = randomId());
+    }
+  }
+  let lastTracked = '';
+  let landing = true;
+  function track() {
+    if (!TRACK || location.pathname === lastTracked) return;
+    const vid = visitorId();
+    if (vid === null) return;
+    lastTracked = location.pathname;
+    const body = { vid, path: location.pathname, lang: navigator.language || '' };
+    if (landing) {
+      // Where the visitor came from: only on the first page they open.
+      body.ref = document.referrer;
+      body.src = params.get('utm_source') || params.get('ref') || '';
+      landing = false;
+    }
+    const data = JSON.stringify(body);
+    try {
+      // text/plain keeps sendBeacon simple in every browser; the function parses the JSON itself.
+      if (navigator.sendBeacon && navigator.sendBeacon('/api/track', new Blob([data], { type: 'text/plain' }))) return;
+    } catch (e) {}
+    fetch('/api/track', { method: 'POST', body: data, keepalive: true }).catch(() => {});
+  }
+
   /* ---------- boot ---------- */
   if (PREVIEW) {
     // The admin panel pushes the draft content into this iframe.
@@ -280,6 +319,7 @@
     // Pre-rendered by scripts/build.js: the HTML is already in place, only keep the content for navigation and search.
     content = JSON.parse($('#nz-data').textContent);
     onScroll();
+    track();
   } else {
     fetch('/data/content.json', { cache: 'no-cache' })
       .then((r) => {

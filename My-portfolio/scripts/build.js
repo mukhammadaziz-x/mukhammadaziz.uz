@@ -18,7 +18,7 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'dist');
 // Source-only files that must not be published as-is. Pages, admin, _redirects and _headers are generated below.
 // Dotfiles (.env with secrets, .gitignore…) are never published either — see the copy loop.
-const SKIP = new Set(['dist', 'scripts', 'netlify', 'node_modules', 'netlify.toml', 'package.json', 'index.html', 'admin.html', '_redirects', '_headers']);
+const SKIP = new Set(['dist', 'scripts', 'netlify', 'node_modules', 'netlify.toml', 'package.json', 'package-lock.json', 'index.html', 'admin.html', '_redirects', '_headers']);
 
 const fail = (msg) => {
   console.error('✗ Build failed: ' + msg);

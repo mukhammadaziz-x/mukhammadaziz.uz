@@ -383,6 +383,7 @@
       })
       .join('');
     document.querySelector('.a-side-item[data-target="site"]').classList.toggle('active', view === 'site');
+    document.querySelector('.a-side-item[data-target="analytics"]').classList.toggle('active', view === 'analytics');
     $('#page-urls').innerHTML = sortedPages().map(({ p }) => `<option value="/${esc(p.slug || '')}">${esc(p.title)}</option>`).join('');
   }
 
@@ -429,6 +430,20 @@
   function renderEditor() {
     const ed = $('#editor');
     const scroll = ed.scrollTop;
+    $('#layout').classList.toggle('stats-view', view === 'analytics'); // the preview pane has nothing to show here
+    if (view === 'analytics') {
+      ed.innerHTML = `
+        <div class="a-head"><h1>📊 <span>Analytics</span></h1>
+          <div class="a-head-actions">
+            <select id="stats-days" class="a-input st-days" title="Period">
+              ${[7, 30, 90].map((d) => `<option value="${d}"${d === statsDays ? ' selected' : ''}>Last ${d} days</option>`).join('')}
+            </select>
+            <button class="a-btn ghost" data-act="stats-refresh" title="Load again">↻ Refresh</button>
+          </div></div>
+        <div id="stats"></div>`;
+      renderSidebar();
+      return loadStats(false);
+    }
     if (view === 'site') {
       const s = content.site;
       ed.innerHTML = `
@@ -534,7 +549,7 @@
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => {
       if (!frame.contentWindow || !content) return;
-      const slug = view === 'site' ? '' : view.slice(5);
+      const slug = view.startsWith('page:') ? view.slice(5) : '';
       frame.contentWindow.postMessage({ type: 'nz-preview', content: withOverrides(content), slug }, location.origin);
     }, 120);
   }
@@ -1085,6 +1100,10 @@
   });
   document.addEventListener('change', (e) => {
     const el = e.target;
+    if (el.id === 'stats-days') {
+      statsDays = Number(el.value) || 30;
+      return loadStats(false);
+    }
     if (!content || !el.closest('#editor')) return;
     if (el.dataset.slug !== undefined) {
       const pg = content.pages[pageIndex()];
@@ -1119,6 +1138,9 @@
         renderEditor();
         $('#editor').scrollTop = 0;
         pushPreview();
+        break;
+      case 'stats-refresh':
+        loadStats(true);
         break;
       case 'block-menu':
         e.stopPropagation();
@@ -1289,6 +1311,155 @@
   const closeMenuOnScroll = () => Date.now() - menuOpenedAt > 400 && closeMenu();
   window.addEventListener('resize', closeMenuOnScroll);
   $('#editor').addEventListener('scroll', closeMenuOnScroll);
+
+  /* ================= analytics ================= */
+  // Studio → 📊 Analytics. Page views come from /api/track (netlify/functions/track.mjs), messages from the contact form
+  // (contact.mjs). /api/stats (stats.mjs) gives them only to the site owner, checked with this session's GitHub token.
+  // Opening Studio marks this browser as the owner's, so the owner's own visits to the site are not counted.
+  try { localStorage.setItem('nz-notrack', '1'); } catch (e) {}
+  let statsDays = 30;
+  let stats = null; // { days, loading } | { days, data } | { days, error }
+
+  async function loadStats(force) {
+    if (!force && stats && stats.days === statsDays) return renderStats();
+    const days = statsDays;
+    stats = { days, loading: true };
+    renderStats();
+    try {
+      const r = await fetch('/api/stats?days=' + days, { headers: { Authorization: 'Bearer ' + session.token }, cache: 'no-store' });
+      const res = await r.json().catch(() => ({}));
+      if (r.status === 404) throw new Error('Analytics is not on the live site yet: push this update and wait for the Netlify deploy to finish.');
+      if (!r.ok || !res.ok) throw new Error(res.error || 'Could not load analytics (HTTP ' + r.status + ').');
+      if (days === statsDays) stats = { days, data: res };
+    } catch (e) {
+      if (days === statsDays) stats = { days, error: e.message };
+    }
+    if (view === 'analytics') renderStats();
+  }
+
+  const flag = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🌐');
+  const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const place = (v) => [v.city, v.countryName || v.country].filter(Boolean).join(', ') || 'Unknown';
+  const pageTitle = (path) => {
+    const slug = decodeURIComponent(String(path || '/')).replace(/^\/+|\/+$/g, '');
+    const pg = content && content.pages.find((p) => (p.slug || '') === slug);
+    return pg ? pg.title || 'Untitled' : '/' + slug;
+  };
+  const DEVICE = { mobile: '📱', tablet: '📱', desktop: '💻' };
+
+  function topList(title, rows, total) {
+    if (!rows.length) return `<section class="a-card st-top"><h3>${esc(title)}</h3><p class="muted small">Nothing yet.</p></section>`;
+    return `<section class="a-card st-top"><h3>${esc(title)}</h3>${rows
+      .slice(0, 8)
+      .map(([label, n]) => `<div class="st-row" style="--w:${Math.max(3, Math.round((n / total) * 100))}%"><span>${label}</span><b>${n}</b></div>`)
+      .join('')}</section>`;
+  }
+  const countBy = (items, key) => {
+    const m = new Map();
+    for (const it of items) {
+      const k = key(it);
+      if (k) m.set(k, (m.get(k) || 0) + 1);
+    }
+    return [...m].sort((a, b) => b[1] - a[1]);
+  };
+
+  function renderStats() {
+    const box = $('#stats');
+    if (!box) return;
+    if (!stats || stats.loading) return void (box.innerHTML = '<p class="muted">Loading…</p>');
+    if (stats.error) return void (box.innerHTML = `<div class="a-card st-note err">${esc(stats.error)}</div>`);
+    const { views, contacts, from, to } = stats.data;
+
+    // One entry per visitor (the anonymous id their browser keeps), named when they wrote through the contact form.
+    const byVid = new Map();
+    for (const v of views) {
+      const id = v.vid || 'view-' + v.t;
+      let p = byVid.get(id);
+      if (!p) byVid.set(id, (p = { id, views: [] }));
+      p.views.push(v);
+    }
+    const named = new Map();
+    for (const c of [...contacts].sort((a, b) => a.t - b.t)) if (c.vid) named.set(c.vid, c);
+    const people = [...byVid.values()].sort((a, b) => b.views[b.views.length - 1].t - a.views[a.views.length - 1].t);
+
+    // Views per day (UTC, like the stored data).
+    const dayOf = (t) => new Date(t).toISOString().slice(0, 10);
+    const days = [];
+    for (let t = Date.parse(from); dayOf(t) <= to; t += 86400000) days.push(dayOf(t));
+    const perDay = new Map(days.map((d) => [d, { views: 0, people: new Set() }]));
+    for (const v of views) {
+      const d = perDay.get(dayOf(v.t));
+      if (d) d.views++, d.people.add(v.vid || v.t);
+    }
+    const peak = Math.max(1, ...[...perDay.values()].map((d) => d.views));
+    const inRange = contacts.filter((c) => dayOf(c.t) >= from);
+
+    const cards = [
+      ['Visitors', byVid.size],
+      ['Page views', views.length],
+      ['Messages', inRange.length],
+      ['Countries', new Set(views.map((v) => v.country).filter(Boolean)).size],
+    ];
+    const firstViews = people.map((p) => p.views[0]);
+
+    const messages = contacts.length
+      ? `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>When</th><th>Name</th><th>Email</th><th>From</th><th>Message</th><th>Pages seen</th></tr></thead><tbody>${contacts
+          .map((c) => {
+            const seen = c.vid && byVid.get(c.vid) ? byVid.get(c.vid).views.length : 0;
+            return `<tr><td class="nowrap">${esc(when(c.t))}</td><td><b>${esc(c.name)}</b></td>
+              <td><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></td>
+              <td class="nowrap">${flag(c.country)} ${esc(place(c))}</td>
+              <td class="st-msg"><details><summary>${esc(c.message.slice(0, 70))}${c.message.length > 70 ? '…' : ''}</summary><p>${esc(c.message)}</p></details></td>
+              <td>${seen || '—'}</td></tr>`;
+          })
+          .join('')}</tbody></table></div>`
+      : '<p class="muted small">No messages yet. When someone writes through the contact form, their name and email show up here — and next to their visits below.</p>';
+
+    const visitors = people.length
+      ? `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>Visitor</th><th>Location</th><th>Device</th><th>Pages</th><th>Came from</th><th>Last seen</th></tr></thead><tbody>${people
+          .slice(0, 300)
+          .map((p) => {
+            const v0 = p.views[0];
+            const last = p.views[p.views.length - 1];
+            const who = named.get(p.id);
+            const dayCount = new Set(p.views.map((v) => dayOf(v.t))).size;
+            return `<tr><td>${who ? `<b>${esc(who.name)}</b><br><a class="small" href="mailto:${esc(who.email)}">${esc(who.email)}</a>` : `<span class="muted">Anonymous</span> <code class="small">${esc(p.id.slice(0, 6))}</code>`}</td>
+              <td class="nowrap">${flag(last.country)} ${esc(place(last))}</td>
+              <td class="nowrap">${DEVICE[last.device] || '💻'} ${esc(last.browser || '')} · ${esc(last.os || '')}</td>
+              <td><details><summary>${p.views.length} view${p.views.length > 1 ? 's' : ''}${dayCount > 1 ? ` · ${dayCount} days` : ''}</summary><ol class="st-path">${p.views
+                .map((v) => `<li><span class="muted">${esc(when(v.t))}</span> ${esc(pageTitle(v.path))}</li>`)
+                .join('')}</ol></details></td>
+              <td>${esc(v0.ref || v0.src || 'Direct')}</td>
+              <td class="nowrap">${esc(when(last.t))}</td></tr>`;
+          })
+          .join('')}</tbody></table></div>${people.length > 300 ? '<p class="muted small">Showing the 300 most recent visitors.</p>' : ''}`
+      : `<div class="a-card st-note">No visits recorded in this period yet. Counting starts once this update is live.
+          To test it, open the site in another browser or on your phone — this browser is marked as yours, so its visits are not counted.</div>`;
+
+    box.innerHTML = `
+      <div class="st-cards">${cards.map(([l, n]) => `<div class="a-card st-card"><span>${l}</span><b>${n}</b></div>`).join('')}</div>
+      <section class="a-card st-chart-card">
+        <div class="st-chart">${days
+          .map((d) => {
+            const x = perDay.get(d);
+            return `<i style="--h:${(x.views / peak) * 100}%" title="${esc(d)}: ${x.views} views, ${x.people.size} visitors"></i>`;
+          })
+          .join('')}</div>
+        <div class="st-axis muted small"><span>${esc(from)}</span><span>Page views per day (UTC)</span><span>${esc(to)}</span></div>
+      </section>
+      <h3 class="a-sub">✉️ People who wrote to you <span class="muted small">(all time)</span></h3>
+      ${messages}
+      <h3 class="a-sub">👥 Visitors</h3>
+      ${visitors}
+      <div class="st-grid">
+        ${topList('Pages', countBy(views, (v) => esc(pageTitle(v.path))), views.length)}
+        ${topList('Came from', countBy(firstViews, (v) => esc(v.ref || v.src || 'Direct')), firstViews.length)}
+        ${topList('Countries', countBy(firstViews, (v) => (v.country ? `${flag(v.country)} ${esc(v.countryName || v.country)}` : '')), firstViews.length)}
+        ${topList('Devices', countBy(firstViews, (v) => `${DEVICE[v.device] || '💻'} ${esc(v.browser || 'Other')} · ${esc(v.os || 'Other')}`), firstViews.length)}
+      </div>
+      <p class="muted small st-foot">Visitors are anonymous: a website cannot see who someone is. A name and email appear only when the visitor
+        types them into the contact form. Location is approximate (from the network), and no IP addresses are stored.</p>`;
+  }
 
   /* ================= toasts ================= */
   function toast(msg, kind = 'info', withDiscard = false) {

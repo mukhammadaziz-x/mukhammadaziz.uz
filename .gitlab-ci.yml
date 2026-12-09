@@ -5,7 +5,7 @@
 #      (content.json as JSON, the same merge Studio uses), builds the site and pushes `main`.
 # Needs the CI/CD variable GITHUB_TOKEN: a GitHub fine-grained token for this repository with "Contents: Read and write".
 merge-code:
-  image: node:20
+  image: node:22
   rules:
     - if: $CI_COMMIT_BRANCH == "code"
   resource_group: merge-code
