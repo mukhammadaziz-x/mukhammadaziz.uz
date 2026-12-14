@@ -248,6 +248,15 @@
           );
         })
         .join('')}</div>`,
+    // Cards for the subpages of a page (a blog's posts, say), newest date first: a new subpage shows up by itself.
+    posts: (b) => {
+      const parent = String(b.from || '').replace(/^\/+|\/+$/g, '') || CTX.slug;
+      const items = [...CTX.pages.values()]
+        .filter((p) => p.slug && p.slug.slice(0, p.slug.lastIndexOf('/') + 1) === (parent ? parent + '/' : ''))
+        .sort((a, c) => String(c.date || '').localeCompare(String(a.date || '')))
+        .map((p) => ({ image: coverList(p.cover).find(isImage) || '', title: p.title, desc: p.description, tags: niceDate(p.date), url: '/' + p.slug }));
+      return visible(items).length ? BLOCKS.gallery({ columns: b.columns || '2', items }) : `<p class="posts-empty">${inline(b.empty || 'Nothing here yet.')}</p>`;
+    },
     badges: (b) => `<div class="b-badges">${visible(b.items).map((i) => wrap('span', i.url, `pill${color(i.color || 'gray')}`, inline(i.label))).join('')}</div>`,
     inline: (b) =>
       `<div class="b-inline">${visible(b.items).map((i) => wrap('span', i.url, 'inline-link', `${icon(i.icon, 'inline-ico')}<span>${inline(i.label)}</span>`)).join('')}</div>`,
@@ -330,11 +339,16 @@
   const pagePath = (slug) => (slug ? '/' + slug : '/');
   const cleanPath = (u) => String(u || '').split('#')[0].replace(/\/+$/, '') || '/';
   const findPage = (content, slug) => (content.pages || []).find((p) => (p.slug || '') === (slug || '')) || null;
+  // "2026-12-14" → "14 Dec 2026"; anything else is shown as typed.
+  const niceDate = (d) => {
+    const t = /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? new Date(d + 'T00:00:00Z') : null;
+    return t ? t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : String(d || '');
+  };
   const coverList = (c) => String(c ?? '').split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
 
   // Returns every dynamic piece of a page as HTML strings, so the browser and the build script render identically.
   function renderShell(content, slug, opts = {}) {
-    CTX = { pages: new Map((content.pages || []).map((p) => [p.slug || '', p])), preview: !!opts.preview };
+    CTX = { pages: new Map((content.pages || []).map((p) => [p.slug || '', p])), preview: !!opts.preview, slug: slug || '' };
     REVEALED = !!opts.revealed;
     const site = content.site || {};
     let page = findPage(content, slug);

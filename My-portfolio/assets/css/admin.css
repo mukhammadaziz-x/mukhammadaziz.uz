@@ -100,6 +100,14 @@ body.admin { height: 100vh; overflow: hidden; display: flex; flex-direction: col
 .a-side-item.active { background: var(--hover); color: var(--text); font-weight: 500; }
 .a-side-item.is-draft .a-side-name { opacity: .65; font-style: italic; }
 .a-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
+.a-count { flex: none; font-style: normal; font-size: 11px; color: var(--text-muted); background: var(--hover); border-radius: 9px; padding: 1px 7px; }
+#collections:not(:empty) { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.a-list td { vertical-align: middle; }
+.a-list-title { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.a-list-title:hover b { text-decoration: underline; }
+.a-list-acts { text-align: right; }
+.a-list-acts .a-btn { margin-left: 4px; }
+.a-live { color: #16a34a; font-size: 12px; white-space: nowrap; }
 .side-ico { width: 18px; height: 18px; font-size: 15px; line-height: 18px; }
 img.side-ico, img.head-ico { border-radius: 4px; object-fit: cover; }
 
