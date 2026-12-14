@@ -95,6 +95,8 @@
       const mt = align(b, t);
       const go = gaps(b, o, mo);
       const gt = gaps(b, t, mt);
+      // A block we moved and they edited shows up as an insertion on both sides, in different gaps: keep it once.
+      const oursNew = go.flat();
       const out = [];
       for (let i = 0; i <= b.length; i++) {
         const keptO = i < b.length && mo[i] >= 0;
@@ -104,7 +106,7 @@
           continue;
         }
         out.push(...go[i]);
-        for (const x of gt[i]) if (!go[i].some((y) => eq(x, y))) out.push(x);
+        for (const x of gt[i]) if (!oursNew.some((y) => eq(x, y))) out.push(x);
         if (keptO && keptT) out.push(b[i]); // removed (or edited) by either side → not kept
       }
       return out;

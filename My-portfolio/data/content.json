@@ -50,9 +50,9 @@
         },
         {
           "type": "callout",
-          "icon": "📦",
+          "icon": "🌐",
           "color": "green",
-          "text": "**Latest project — Union Paper.** An internal logistics platform: rail import tracking, a delivery desk with a live map, a Telegram bot and a Flutter driver app. [Read the case study →](/projects/union-paper)"
+          "text": "**Latest project — Union Paper Website.** A trilingual corporate website for a paper and board supplier: a cutting calculator, requests straight to the CRM, and SEO for search engines and AI assistants. [Read the case study →](/projects/union-paper-website)"
         },
         {
           "type": "links",
