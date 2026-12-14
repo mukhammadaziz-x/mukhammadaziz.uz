@@ -40,6 +40,7 @@
     links: { label: 'Link cards', glyph: '▤', desc: 'Big clickable rows with subtitle', items: [F.icon(), F.text('label', 'Label'), F.text('desc', 'Subtitle'), F.url()] },
     cards: { label: 'Icon cards', glyph: '▦', desc: 'Grid of cards with icon', fields: [F.select('columns', 'Columns', ['2', '3', '4'])], items: [F.icon(), F.text('title', 'Title'), F.area('desc', 'Description'), F.url()] },
     gallery: { label: 'Gallery', glyph: '🗂', desc: 'Image cards with tags', fields: [F.select('columns', 'Columns', ['1', '2', '3', '4'])], items: [F.image('image', 'Cover image'), F.text('title', 'Title'), F.text('desc', 'Description'), F.text('tags', 'Tags', 'comma, separated'), F.url()] },
+    posts: { label: 'Subpage list', glyph: '📰', desc: 'Cards for every subpage (blog posts…) — new ones appear by themselves', fields: [F.text('from', 'Subpages of', 'empty = this page  ·  e.g. blog'), F.select('columns', 'Columns', ['2', '1', '3']), F.text('empty', 'Text when there are none', 'Nothing here yet.')] },
     badges: { label: 'Badges', glyph: '🏷', desc: 'Colored pills', items: [F.text('label', 'Label'), F.color(), F.url()] },
     inline: { label: 'Inline links', glyph: '↔', desc: 'Links in one row', items: [F.icon(), F.text('label', 'Label'), F.url()] },
     timeline: { label: 'Timeline', glyph: '⏱', desc: 'Experience / education', items: [F.text('date', 'Date', '2024 — 2025'), F.text('title', 'Title'), F.text('subtitle', 'Subtitle'), F.area('text', 'Description')] },
@@ -63,6 +64,7 @@
     F.icon('icon', 'Page icon (emoji, si:…, or photo)'),
     { k: 'cover', t: 'image', label: 'Cover', ph: 'empty = gradient · none = no cover · several images, comma separated = collage' },
     F.area('description', 'SEO description'),
+    F.text('date', 'Date (orders subpage lists)', 'YYYY-MM-DD'),
     F.check('draft', 'Draft — not published, links to it are hidden'),
     F.check('fullWidth', 'Full width'),
     F.check('hideTitle', 'Hide title'),
@@ -399,10 +401,26 @@
           <span class="a-side-ico">${icon(p.icon || '📄', 'side-ico')}</span><span class="a-side-name">${esc(p.title || 'Untitled')}</span>${p.draft ? '<i class="a-dot" title="Draft"></i>' : ''}</button>`;
       })
       .join('');
+    $('#collections').innerHTML = collections()
+      .map(({ p, n }) => `<button class="a-side-item${view === 'list:' + p.slug ? ' active' : ''}" data-act="open" data-target="list:${esc(p.slug)}">
+          <span class="a-side-ico">${icon(p.icon || '📄', 'side-ico')}</span><span class="a-side-name">All ${esc(p.title)}</span><i class="a-count">${n}</i></button>`)
+      .join('');
     document.querySelector('.a-side-item[data-target="site"]').classList.toggle('active', view === 'site');
     document.querySelector('.a-side-item[data-target="analytics"]').classList.toggle('active', view === 'analytics');
     $('#page-urls').innerHTML = sortedPages().map(({ p }) => `<option value="/${esc(p.slug || '')}">${esc(p.title)}</option>`).join('');
   }
+
+  // Subpages of a page, newest date first; and the top-level pages that have any (Blog, Projects…).
+  const subpagesOf = (slug) =>
+    content.pages
+      .filter((p) => p.slug && p.slug.slice(0, p.slug.lastIndexOf('/') + 1) === slug + '/')
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (a.title || '').localeCompare(b.title || ''));
+  const collections = () => content.pages.filter((p) => p.slug && !p.slug.includes('/')).map((p) => ({ p, n: subpagesOf(p.slug).length })).filter((c) => c.n || hasList(c.p.slug));
+  const hasList = (slug) => {
+    const pg = content.pages.find((p) => p.slug === slug);
+    const walk = (bs) => (bs || []).some((b) => (b.type === 'posts' && String(b.from || slug).replace(/^\/+|\/+$/g, '') === slug) || (Array.isArray(b.columns) && b.columns.some((c) => walk(c.blocks))));
+    return !!pg && walk(pg.blocks);
+  };
 
   const thumb = (v, t) => {
     const first = String(v || '').split(',')[0].trim();
@@ -461,6 +479,37 @@
       renderSidebar();
       return loadStats(false);
     }
+    if (view.startsWith('list:')) {
+      const parent = view.slice(5);
+      const pg = content.pages.find((p) => p.slug === parent);
+      if (!pg) {
+        view = 'page:';
+        return renderEditor();
+      }
+      const kids = subpagesOf(parent);
+      ed.innerHTML = `
+        <div class="a-head"><h1>${icon(pg.icon || '📄', 'head-ico')} <span>All ${esc(pg.title)}</span></h1>
+          <div class="a-head-actions">
+            <button class="a-btn ghost" data-act="open" data-target="page:${esc(parent)}" title="Edit the /${esc(parent)} page itself">✎ ${esc(pg.title)} page</button>
+            <button class="a-btn primary" data-act="page-new" data-parent="${esc(parent)}">＋ Add new</button>
+          </div></div>
+        ${kids.length ? `<div class="st-table-wrap"><table class="st-table a-list"><thead><tr><th>Title</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>${kids
+          .map(
+            (p) => `<tr><td><button class="a-list-title" data-act="open" data-target="page:${esc(p.slug)}">${icon(p.icon || '📄', 'side-ico')} <b>${esc(p.title || 'Untitled')}</b></button>
+                <div class="muted small">/${esc(p.slug)}${p.description ? ' · ' + esc(p.description.slice(0, 90)) : ' · <i>no description</i>'}</div></td>
+              <td>${p.draft ? '<span class="draft-pill">draft</span>' : '<span class="a-live">● published</span>'}</td>
+              <td class="nowrap">${esc(p.date || '—')}</td>
+              <td class="nowrap a-list-acts"><button class="a-btn ghost small" data-act="open" data-target="page:${esc(p.slug)}">Edit</button>
+                ${p.draft ? '' : `<a class="a-btn ghost small" href="/${esc(p.slug)}" target="_blank" rel="noopener" title="Open the live page">↗</a>`}
+                <button class="a-btn ghost small danger" data-act="page-del" data-slug="${esc(p.slug)}">Delete</button></td></tr>`
+          )
+          .join('')}</tbody></table></div>`
+          : `<div class="a-card"><p class="muted">Nothing here yet. <button class="a-btn primary small" data-act="page-new" data-parent="${esc(parent)}">＋ Add the first one</button></p></div>`}
+        ${hasList(parent) ? `<p class="muted small">The /${esc(parent)} page lists these automatically (Subpage list block). Drafts stay hidden until you untick Draft.</p>`
+          : `<p class="muted small">Tip: add a <b>Subpage list</b> block to the /${esc(parent)} page to show these as cards automatically.</p>`}`;
+      renderSidebar();
+      return;
+    }
     if (view === 'site') {
       const s = content.site;
       ed.innerHTML = `
@@ -488,7 +537,7 @@
         <details class="a-card a-page-props"${pg.__new ? ' open' : ''}>
           <summary>Page properties <span class="muted small">/${esc(pg.slug || '')}</span></summary>
           ${pg.slug ? `<label class="a-field"><span>URL</span><div class="a-slug"><span>/</span><input data-slug value="${esc(pg.slug)}" spellcheck="false"></div></label>` : '<p class="muted small">This is the home page (<code>/</code>).</p>'}
-          ${PAGE_FIELDS.filter((f) => pg.slug || f.k !== 'draft').map((f) => field(f, `${base}.${f.k}`, pg[f.k])).join('')}
+          ${PAGE_FIELDS.filter((f) => (pg.slug || f.k !== 'draft') && ((pg.slug || '').includes('/') || f.k !== 'date')).map((f) => field(f, `${base}.${f.k}`, pg[f.k])).join('')}
         </details>
         ${blockList(pg.blocks, `${base}.blocks`)}`;
       delete pg.__new;
@@ -566,7 +615,7 @@
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => {
       if (!frame.contentWindow || !content) return;
-      const slug = view.startsWith('page:') ? view.slice(5) : '';
+      const slug = /^(page|list):/.test(view) ? view.slice(5) : '';
       frame.contentWindow.postMessage({ type: 'nz-preview', content: withOverrides(content), slug }, location.origin);
     }, 120);
   }
@@ -910,6 +959,7 @@
       icon: isProject ? '🚀' : '📄',
       cover: '',
       description: '',
+      ...(v.parent ? { date: new Date().toISOString().slice(0, 10) } : {}),
       draft: !!v.draft,
       fullWidth: !!v.fullWidth,
       blocks: isProject ? projectTemplate() : [{ type: 'text', text: '' }],
@@ -924,7 +974,9 @@
     toast(
       isProject
         ? `Created /${slug} from the project template${carded ? ' and added its card to Projects' : ''} — replace the sample texts.`
-        : `Created /${slug}. Link to it from another page with a “Page links” block.`,
+        : hasList(v.parent)
+          ? `Created /${slug}. It is listed on /${v.parent} once you untick Draft — add a cover and a description for its card.`
+          : `Created /${slug}. Link to it from another page with a “Page links” block.`,
       'ok'
     );
   });
@@ -1247,10 +1299,14 @@
         openPageModal(btn.dataset.parent !== undefined ? btn.dataset.parent : view.startsWith('page:') ? view.slice(5) : '');
         break;
       case 'page-del': {
-        const pg = content.pages[pageIndex()];
+        const pg = btn.dataset.slug ? content.pages.find((p) => p.slug === btn.dataset.slug) : content.pages[pageIndex()];
         const subs = content.pages.filter((p) => (p.slug || '').startsWith(pg.slug + '/'));
         if (!confirm(`Delete “${pg.title}” (/${pg.slug})${subs.length ? ` and its ${subs.length} subpage(s)` : ''}?`)) return;
         content.pages = content.pages.filter((p) => p !== pg && !subs.includes(p));
+        if (btn.dataset.slug && view.startsWith('list:')) {
+          changed(true);
+          break;
+        }
         view = 'page:' + pg.slug.split('/').slice(0, -1).join('/');
         if (!content.pages.some((p) => 'page:' + (p.slug || '') === view)) view = 'page:';
         changed(true);

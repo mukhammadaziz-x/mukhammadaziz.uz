@@ -454,6 +454,7 @@ a.link-card:hover .link-arrow { transform: translate(2px, -2px); color: var(--te
 .card-desc { font-size: 13.5px; line-height: 1.5; color: var(--text-muted); }
 
 /* gallery: image cards */
+.posts-empty { color: var(--text-muted); }
 .b-gallery { display: grid; gap: 14px; margin: 10px 0; }
 .b-gallery.cols-1 { grid-template-columns: 1fr; }
 .b-gallery.cols-2 { grid-template-columns: repeat(2, 1fr); }

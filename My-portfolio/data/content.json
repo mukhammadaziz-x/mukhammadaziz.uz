@@ -55,10 +55,6 @@
           "text": "**Latest project — Union Paper.** An internal logistics platform: rail import tracking, a delivery desk with a live map, a Telegram bot and a Flutter driver app. [Read the case study →](/projects/union-paper)"
         },
         {
-          "type": "h2",
-          "text": "Find me on"
-        },
-        {
           "type": "links",
           "items": [
             {
@@ -166,52 +162,6 @@
               "title": "Contact",
               "desc": "Let's talk about your project.",
               "url": "/contact"
-            }
-          ]
-        },
-        {
-          "type": "h1",
-          "text": "What I do"
-        },
-        {
-          "type": "cards",
-          "columns": "2",
-          "items": [
-            {
-              "icon": "⚙️",
-              "title": "Backend Development",
-              "desc": "Secure, scalable backends in Python (FastAPI) and Node.js (NestJS, Express).",
-              "url": ""
-            },
-            {
-              "icon": "🔌",
-              "title": "APIs & Integrations",
-              "desc": "Clean REST, GraphQL and WebSocket APIs, plus integrations like Bitrix24 CRM and maps.",
-              "url": ""
-            },
-            {
-              "icon": "🗄️",
-              "title": "Database Design & Optimization",
-              "desc": "PostgreSQL / MySQL schemas, indexes and Redis caching, built for speed and reliability.",
-              "url": ""
-            },
-            {
-              "icon": "🤖",
-              "title": "Telegram Bots",
-              "desc": "Bots with aiogram: file uploads, notifications and passwordless login.",
-              "url": ""
-            },
-            {
-              "icon": "📱",
-              "title": "Web & Mobile Apps",
-              "desc": "Dashboards in Next.js + Tailwind CSS and mobile apps in Flutter.",
-              "url": ""
-            },
-            {
-              "icon": "🚀",
-              "title": "DevOps & Deployment",
-              "desc": "Docker, Linux, nginx and GitLab CI/CD with automatic deploys, backups and rollback.",
-              "url": ""
             }
           ]
         },
@@ -513,7 +463,134 @@
           ]
         },
         {
+          "type": "h1",
+          "text": "What I do"
+        },
+        {
+          "type": "cards",
+          "columns": "2",
+          "items": [
+            {
+              "icon": "⚙️",
+              "title": "Backend Development",
+              "desc": "Secure, scalable backends in Python (FastAPI) and Node.js (NestJS, Express).",
+              "url": ""
+            },
+            {
+              "icon": "🔌",
+              "title": "APIs & Integrations",
+              "desc": "Clean REST, GraphQL and WebSocket APIs, plus integrations like Bitrix24 CRM and maps.",
+              "url": ""
+            },
+            {
+              "icon": "🗄️",
+              "title": "Database Design & Optimization",
+              "desc": "PostgreSQL / MySQL schemas, indexes and Redis caching, built for speed and reliability.",
+              "url": ""
+            },
+            {
+              "icon": "🤖",
+              "title": "Telegram Bots",
+              "desc": "Bots with aiogram: file uploads, notifications and passwordless login.",
+              "url": ""
+            },
+            {
+              "icon": "📱",
+              "title": "Web & Mobile Apps",
+              "desc": "Dashboards in Next.js + Tailwind CSS and mobile apps in Flutter.",
+              "url": ""
+            },
+            {
+              "icon": "🚀",
+              "title": "DevOps & Deployment",
+              "desc": "Docker, Linux, nginx and GitLab CI/CD with automatic deploys, backups and rollback.",
+              "url": ""
+            }
+          ]
+        },
+        {
           "type": "divider"
+        },
+        {
+          "type": "h2",
+          "text": "Find me on"
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "icon": "si:telegram",
+              "label": "Telegram",
+              "desc": "@mukhammadaziz_x",
+              "url": "https://t.me/mukhammadaziz_x"
+            },
+            {
+              "icon": "si:gmail",
+              "label": "Email",
+              "desc": "muhammadazizxabibullayev@gmail.com",
+              "url": "mailto:muhammadazizxabibullayev@gmail.com"
+            },
+            {
+              "icon": "si:github",
+              "label": "GitHub",
+              "desc": "mukhammadaziz-x",
+              "url": "https://github.com/mukhammadaziz-x"
+            },
+            {
+              "icon": "si:gitlab",
+              "label": "GitLab",
+              "desc": "mukhammadaziz-x",
+              "url": "https://gitlab.com/mukhammadaziz-x"
+            },
+            {
+              "icon": "si:stackoverflow",
+              "label": "Stack Overflow",
+              "desc": "Muhammadaziz Xabibullayev",
+              "url": "https://stackoverflow.com/users/31898858/muhammadaziz-xabibullayev"
+            },
+            {
+              "icon": "si:huggingface",
+              "label": "Hugging Face",
+              "desc": "mukhammadaziz-x",
+              "url": "https://huggingface.co/mukhammadaziz-x"
+            },
+            {
+              "icon": "assets/images/linkedin.svg",
+              "label": "LinkedIn",
+              "desc": "muhammadaziz-x",
+              "url": "https://www.linkedin.com/in/muhammadaziz-x/"
+            },
+            {
+              "icon": "si:medium",
+              "label": "Medium",
+              "desc": "@muhammadaziz-xabibullayev",
+              "url": "https://medium.com/@muhammadaziz-xabibullayev"
+            },
+            {
+              "icon": "si:youtube",
+              "label": "YouTube",
+              "desc": "@mukhammadaziz_x",
+              "url": "https://www.youtube.com/@mukhammadaziz_x"
+            },
+            {
+              "icon": "si:x",
+              "label": "X",
+              "desc": "@muhammadaziz_x",
+              "url": "https://x.com/muhammadaziz_x"
+            },
+            {
+              "icon": "si:instagram",
+              "label": "Instagram",
+              "desc": "@muhammadaziz.insight",
+              "url": "https://instagram.com/muhammadaziz.insight"
+            },
+            {
+              "icon": "si:vk",
+              "label": "VK",
+              "desc": "muhammadaziz_xabibullayev",
+              "url": "https://vk.ru/muhammadaziz_xabibullayev"
+            }
+          ]
         },
         {
           "type": "button",
@@ -921,6 +998,13 @@
           "columns": "2",
           "items": [
             {
+              "image": "assets/uploads/1797228558182-union-paper-website.jpg",
+              "title": "Union Paper Website",
+              "desc": "Trilingual corporate website: cutting calculator, requests straight to the CRM, SEO for search engines and AI.",
+              "tags": "Web development, SEO, CRM",
+              "url": "/projects/union-paper-website"
+            },
+            {
               "image": "assets/uploads/1795424578468-unionpaper-inside.png",
               "title": "Union Paper",
               "desc": "Internal logistics platform: rail import tracking, delivery desk, live map and a driver app.",
@@ -1261,6 +1345,191 @@
           "poster": "assets/images/project-union-paper.jpg",
           "caption": "From order to the client's warehouse — animated walkthrough",
           "width": "medium"
+        },
+        {
+          "type": "button",
+          "icon": "📬",
+          "label": "Want something like this? Let’s talk",
+          "url": "/contact"
+        }
+      ]
+    },
+    {
+      "slug": "projects/union-paper-website",
+      "title": "Union Paper Website",
+      "icon": "🌐",
+      "cover": "",
+      "description": "Union Paper Website — a trilingual corporate website with a cutting calculator, CRM requests and SEO for search engines and AI assistants, built by Muhammadaziz Xabibullayev in 2026.",
+      "date": "2026-12-14",
+      "blocks": [
+        {
+          "type": "callout",
+          "icon": "📌",
+          "color": "gray",
+          "text": "**Role:** Software Engineer\n**When:** 2026\n**Client:** Union Paper and Board\n**Type:** Corporate website · Catalog · Calculator · CRM"
+        },
+        {
+          "type": "callout",
+          "icon": "🔒",
+          "color": "blue",
+          "text": "A **client project**: the code and implementation details are not public."
+        },
+        {
+          "type": "text",
+          "text": "Union Paper and Board has supplied paper and board in Uzbekistan since 1993. Customers look for a supplier on Google or simply ask an AI assistant — and the old website gave both very little to work with: a few generic texts, a shopping cart that did not fit wholesale sales, and almost no data for search engines.\n\nI rebuilt the website so that the company is easy to find, every product is clearly described, and every inquiry goes straight to the sales team's CRM."
+        },
+        {
+          "type": "h1",
+          "text": "Stack"
+        },
+        {
+          "type": "badges",
+          "items": [
+            {
+              "label": "WordPress",
+              "color": "blue",
+              "url": ""
+            },
+            {
+              "label": "PHP",
+              "color": "purple",
+              "url": ""
+            },
+            {
+              "label": "JavaScript",
+              "color": "yellow",
+              "url": ""
+            },
+            {
+              "label": "Yoast SEO",
+              "color": "green",
+              "url": ""
+            },
+            {
+              "label": "Schema.org",
+              "color": "gray",
+              "url": ""
+            },
+            {
+              "label": "Bitrix24",
+              "color": "blue",
+              "url": ""
+            },
+            {
+              "label": "Nginx",
+              "color": "green",
+              "url": ""
+            }
+          ]
+        },
+        {
+          "type": "h1",
+          "text": "What I built"
+        },
+        {
+          "type": "cards",
+          "columns": "2",
+          "items": [
+            {
+              "icon": "🧮",
+              "title": "Cutting calculator",
+              "desc": "Customers pick a paper or board, its grammage and size, and see the number of sheets, the weight and the waste — for sheeting and slitting.",
+              "url": ""
+            },
+            {
+              "icon": "📨",
+              "title": "Requests instead of a cart",
+              "desc": "Wholesale prices are agreed with a manager, so the cart became a request form. Every request, with its calculation, becomes a deal in the CRM.",
+              "url": ""
+            },
+            {
+              "icon": "📚",
+              "title": "Catalog",
+              "desc": "A page for every type of paper and board: what it is, what it is used for, grammages and formats, tips and FAQ.",
+              "url": ""
+            },
+            {
+              "icon": "🌐",
+              "title": "Three languages",
+              "desc": "Russian, Uzbek and English, so customers abroad find the company too.",
+              "url": ""
+            },
+            {
+              "icon": "🤖",
+              "title": "Found by search and AI",
+              "desc": "Clear titles and descriptions, a sitemap, structured data and a short company profile for AI assistants.",
+              "url": ""
+            },
+            {
+              "icon": "📰",
+              "title": "Content the team updates",
+              "desc": "News, supplier partners, the company's history in numbers and vacancies — all edited by the team itself.",
+              "url": ""
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "src": "assets/uploads/1797228558183-union-paper-calculator.jpg",
+          "caption": "The cutting calculator: choose the paper, enter the size — the result is ready before the request is sent.",
+          "width": "full"
+        },
+        {
+          "type": "h1",
+          "text": "Challenges"
+        },
+        {
+          "type": "toggle",
+          "open": true,
+          "title": "A shopping cart for a wholesale business",
+          "text": "B2B prices depend on volume and are agreed by a manager. Instead of a cart, the customer calculates the order and sends a request; the manager gets it in the CRM with all the numbers and calls back."
+        },
+        {
+          "type": "toggle",
+          "open": false,
+          "title": "Being the answer, not just a search result",
+          "text": "Search engines and AI assistants recommend companies they can understand. Every page now answers a customer's questions in plain language and carries structured data, so both can tell who the company is and what it sells."
+        },
+        {
+          "type": "toggle",
+          "open": false,
+          "title": "Content that stays fresh",
+          "text": "News, partners and vacancies are easy for the team to update. Fresh content keeps the website trusted by customers and by search engines."
+        },
+        {
+          "type": "h1",
+          "text": "In numbers"
+        },
+        {
+          "type": "cards",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "📄",
+              "title": "260+ pages",
+              "desc": "In three languages, all in the sitemap.",
+              "url": ""
+            },
+            {
+              "icon": "🖼️",
+              "title": "~90% of images described",
+              "desc": "Alt texts for search and accessibility — before, none.",
+              "url": ""
+            },
+            {
+              "icon": "🏷️",
+              "title": "1 main heading per page",
+              "desc": "Plus its own title and description on every page.",
+              "url": ""
+            }
+          ]
+        },
+        {
+          "type": "bookmark",
+          "url": "https://unionpaper.uz/",
+          "title": "Union Paper and Board",
+          "desc": "The company's website — in Russian, Uzbek and English.",
+          "image": "assets/uploads/1797228558182-union-paper-website.jpg"
         },
         {
           "type": "button",
@@ -1629,29 +1898,14 @@
       "description": "Notes on backend development, databases and DevOps.",
       "blocks": [
         {
-          "type": "callout",
-          "icon": "🚧",
-          "color": "yellow",
-          "text": "Posts are coming soon."
-        },
-        {
           "type": "h2",
           "text": "Articles"
         },
         {
-          "type": "inline",
-          "items": [
-            {
-              "icon": "🐘",
-              "label": "PostgreSQL tips (draft)",
-              "url": ""
-            },
-            {
-              "icon": "🐳",
-              "label": "Docker for Node.js (draft)",
-              "url": ""
-            }
-          ]
+          "type": "posts",
+          "from": "",
+          "columns": "2",
+          "empty": "Posts are coming soon."
         }
       ]
     },
