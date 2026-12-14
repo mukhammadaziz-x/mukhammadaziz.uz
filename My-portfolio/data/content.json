@@ -966,11 +966,25 @@
           "columns": "3",
           "items": [
             {
+              "image": "assets/uploads/1795502184913-union-certificate.jpg",
+              "title": "Certificate",
+              "desc": "Union Paper and Board",
+              "tags": "",
+              "url": "assets/uploads/1795502184913-union-certificate.jpg"
+            },
+            {
               "image": "assets/uploads/1795329597998-muhammadaziz-xabibullayev.png",
               "title": "AI-500 Hackathon",
               "desc": "IT Community of Uzbekistan",
               "tags": "",
               "url": "assets/uploads/1795329597998-muhammadaziz-xabibullayev.pdf"
+            },
+            {
+              "image": "assets/uploads/1797230273733-certificate-antigravity.jpg",
+              "title": "Build with AI Ideathon",
+              "desc": "GDG Tashkent & SQB",
+              "tags": "",
+              "url": ""
             },
             {
               "image": "assets/uploads/1795330665209-muhammadaziz-xabibullayev-ma-lumotlar-tu.png",
@@ -1048,13 +1062,6 @@
               "desc": "Osnova",
               "tags": "",
               "url": "assets/images/certifications/GPT_ основы промпт-инженерии.pdf"
-            },
-            {
-              "image": "assets/uploads/1795502184913-union-certificate.jpg",
-              "title": "Certificate",
-              "desc": "Union Paper and Board",
-              "tags": "",
-              "url": "assets/uploads/1795502184913-union-certificate.jpg"
             }
           ]
         }
